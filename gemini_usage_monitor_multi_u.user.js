@@ -11,7 +11,7 @@
 // @name:pt        Gemini Usage Monitor (Multi-Account)
 // @name:ru        Gemini Usage Monitor (Multi-Account)
 // @namespace      custom-multi-account-fork
-// @version        1.1.1-alpha.1
+// @version        1.1.1-alpha.2
 // @description    Show independent 5-hour and weekly usage limits and reset countdowns for each account below the Gemini input in native flat style.
 // @description:zh-CN 在 Gemini 输入框下方以原生扁平极简风格显示各账号独立的 5 小时与每周用量限额及重置倒计时。
 // @description:zh-TW 在 Gemini 輸入框下方以原生扁平極簡風格顯示各帳號獨立的 5 小時與每週用量限額及重設倒數。
@@ -45,7 +45,7 @@
  * Fork: Gemini Usage Monitor by Zaazu (MIT)
  * Original: Gemini-HUD-Limit-Monitor by ZeroCool22 (MIT)
  *
- * 1.1.1-alpha.1 模块目录（零构建依赖、纯原生 DOM/SVG + 开放式 Shadow DOM）：
+ * 1.1.1-alpha.2 模块目录（零构建依赖、纯原生 DOM/SVG + 开放式 Shadow DOM）：
  *   1. 常量配置与脚本元数据
  *   2. 通用工具、时间解析、SVG 图标与十语种文案
  *   3. 用量数据抓取、防回退校验与跨标签同步
@@ -62,7 +62,7 @@
   // 模块一：常量配置与脚本元数据
 
   const LOG_TAG = '[GMH]';
-  const FALLBACK_VERSION = '1.1.1-alpha.1';
+  const FALLBACK_VERSION = '1.1.1-alpha.2';
   const VERSION =
     (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) ||
     FALLBACK_VERSION;
@@ -5628,6 +5628,18 @@
     if (isPopoverOpen) renderUnifiedPanel(true);
   }
 
+  let privacyGuardNoticeTimer = null;
+  function flashPrivacyGuardNotice(enabled) {
+    if (!isPopoverOpen) return;
+    const msg = enabled ? 'Privacy Guard ON' : 'Privacy Guard OFF';
+    setPopoverNotice(msg);
+    if (privacyGuardNoticeTimer) clearTimeout(privacyGuardNoticeTimer);
+    privacyGuardNoticeTimer = setTimeout(() => {
+      privacyGuardNoticeTimer = null;
+      if (popoverNoticeEl && popoverNoticeEl.textContent === msg) setPopoverNotice('');
+    }, 2000);
+  }
+
   function setPrivacyGuard(enabled, options) {
     privacyGuardEnabled = Boolean(enabled);
     try {
@@ -5640,11 +5652,12 @@
       // 忽略受限环境的 sessionStorage 异常
     }
     applyPrivacyGuardState();
+    if (options && options.notify) flashPrivacyGuardNotice(privacyGuardEnabled);
     return privacyGuardEnabled;
   }
 
   function togglePrivacyGuard(options) {
-    return setPrivacyGuard(!privacyGuardEnabled, options);
+    return setPrivacyGuard(!privacyGuardEnabled, { ...(options || {}), notify: true });
   }
 
   /**
@@ -5728,6 +5741,122 @@
   const SHADOW_STYLESHEET = `
      .gmh-avatar.is-privacy-guard { background: var(--gmh-pg-bg, #1A73E8); color: var(--gmh-pg-fg, #FFFFFF); font-weight: 650; }
      .gmh-privacy-badge { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-inline-start: 6px; vertical-align: middle; background: #188038; box-shadow: 0 0 0 2px rgba(24, 128, 56, 0.24); }
+     :host .gmh-version { display: inline-block; padding: 4px 7px; margin: -4px -2px -4px 4px; cursor: pointer; user-select: none; border-radius: 6px; }
+     .gmh-dropdown-trigger {
+       appearance: none;
+       box-sizing: border-box;
+       min-width: 0;
+       display: inline-flex;
+       align-items: center;
+       justify-content: space-between;
+       gap: 8px;
+       padding: 6px 10px;
+       border-radius: 10px;
+       border: 1px solid var(--gmh-border-soft, rgba(131, 131, 145, 0.20));
+       background: var(--gmh-fill-1, rgba(131, 131, 145, 0.12));
+       color: var(--gmh-ink);
+       font: inherit;
+       font-size: 12px;
+       line-height: 1.25;
+       cursor: pointer;
+       text-align: start;
+       transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+     }
+     .gmh-dropdown-trigger:hover { background: var(--gmh-fill-2, rgba(131, 131, 145, 0.18)); }
+     .gmh-dropdown-trigger:focus-visible { outline: 2px solid color-mix(in srgb, var(--gmh-ui-accent) 68%, transparent); outline-offset: 1px; }
+     .gmh-dropdown-trigger[aria-expanded="true"] { background: var(--gmh-fill-3, rgba(131, 131, 145, 0.24)); }
+     :host .gmh-language.gmh-dropdown-trigger { max-width: 65%; border: 1px solid var(--gmh-border-soft, rgba(131, 131, 145, 0.20)); background: var(--gmh-fill-1, rgba(131, 131, 145, 0.12)); padding: 6px 10px; border-radius: 10px; }
+     :host .gmh-model-select.gmh-dropdown-trigger { flex: 1 1 124px; max-width: 100%; border: 1px solid var(--gmh-border-soft, rgba(131, 131, 145, 0.20)); background: var(--gmh-fill-1, rgba(131, 131, 145, 0.12)); padding: 6px 10px; border-radius: 10px; }
+     :host([data-page-scheme="light"]) .gmh-dropdown-trigger { background: #FFFFFF; border-color: rgba(15, 23, 42, 0.12); color: #1F2328; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+     :host([data-page-scheme="light"]) .gmh-dropdown-trigger:hover { background: #F8FAFC; border-color: rgba(15, 23, 42, 0.18); }
+     :host([data-capsule-theme="proglow"][data-page-scheme="dark"]) .gmh-dropdown-trigger { background: rgba(255, 255, 255, 0.06); border-color: rgba(var(--gmh-glow-rgb, 66, 133, 244), 0.24); }
+     :host([data-capsule-theme="proglow"][data-page-scheme="light"]) .gmh-dropdown-trigger { background: rgba(255, 255, 255, 0.80); border-color: rgba(var(--gmh-glow-rgb, 66, 133, 244), 0.24); }
+     :host([data-capsule-theme="proglow"][data-page-scheme="light"]) .gmh-dropdown-trigger:focus-visible { outline-color: rgba(var(--gmh-glow-rgb, 66, 133, 244), 0.55); }
+     .gmh-dropdown-label { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+     .gmh-dropdown-caret { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; opacity: 0.72; transition: transform 160ms ease, opacity 160ms ease; }
+     .gmh-dropdown-trigger[aria-expanded="true"] .gmh-dropdown-caret { transform: rotate(180deg); opacity: 0.95; }
+     .gmh-dropdown-menu {
+       position: fixed;
+       inset: auto;
+       margin: 0;
+       z-index: 9200;
+       box-sizing: border-box;
+       min-width: 172px;
+       max-width: min(320px, calc(100vw - 16px));
+       max-height: 260px;
+       overflow-y: auto;
+       overscroll-behavior: contain;
+       padding: 6px;
+       border-radius: 14px;
+       border: 1px solid rgba(255, 255, 255, 0.12);
+       background: rgba(30, 31, 34, 0.92);
+       color: var(--gmh-ink);
+       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.34);
+       -webkit-backdrop-filter: blur(16px) saturate(1.16);
+       backdrop-filter: blur(16px) saturate(1.16);
+       display: flex;
+       flex-direction: column;
+       gap: 3px;
+       scrollbar-width: thin;
+       scrollbar-color: rgba(131, 131, 145, 0.42) transparent;
+     }
+     .gmh-dropdown-menu[hidden] { display: none; }
+     .gmh-dropdown-menu::-webkit-scrollbar { width: 6px; }
+     .gmh-dropdown-menu::-webkit-scrollbar-track { background: transparent; }
+     .gmh-dropdown-menu::-webkit-scrollbar-thumb { background: rgba(131, 131, 145, 0.42); border-radius: 999px; }
+     .gmh-dropdown-menu::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+     :host([data-page-scheme="light"]) .gmh-dropdown-menu {
+       background: rgba(255, 255, 255, 0.94);
+       color: #1F2328;
+       border-color: rgba(15, 23, 42, 0.10);
+       box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+       scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
+     }
+     :host([data-page-scheme="light"]) .gmh-dropdown-menu::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.22); }
+     :host([data-capsule-theme="proglow"][data-page-scheme="dark"]) .gmh-dropdown-menu {
+       background: rgba(24, 26, 32, 0.88);
+       border-color: rgba(var(--gmh-glow-rgb, 66, 133, 244), 0.28);
+       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+     }
+     :host([data-capsule-theme="proglow"][data-page-scheme="light"]) .gmh-dropdown-menu {
+       background: rgba(255, 255, 255, 0.82);
+       border-color: rgba(var(--gmh-glow-rgb, 66, 133, 244), 0.26);
+       box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14), inset 0 1px 0 #FFFFFF;
+     }
+     .gmh-dropdown-opt {
+       appearance: none;
+       box-sizing: border-box;
+       width: 100%;
+       border: none;
+       background: transparent;
+       color: inherit;
+       font: inherit;
+       font-size: 12px;
+       line-height: 1.3;
+       padding: 7px 10px;
+       border-radius: 9px;
+       display: flex;
+       align-items: center;
+       justify-content: space-between;
+       gap: 8px;
+       cursor: pointer;
+       text-align: start;
+       transition: background-color 120ms ease, color 120ms ease;
+     }
+     .gmh-dropdown-opt:hover,
+     .gmh-dropdown-opt:focus-visible { background: rgba(255, 255, 255, 0.10); outline: none; }
+     :host([data-page-scheme="light"]) .gmh-dropdown-opt:hover,
+     :host([data-page-scheme="light"]) .gmh-dropdown-opt:focus-visible { background: rgba(15, 23, 42, 0.06); }
+     .gmh-dropdown-opt.is-active { background: rgba(131, 131, 145, 0.24); color: var(--gmh-base-text); font-weight: 600; }
+     :host([data-page-scheme="light"]) .gmh-dropdown-opt.is-active { background: rgba(15, 23, 42, 0.09); color: #1F2328; }
+     :host([data-capsule-theme="proglow"][data-page-scheme="dark"]) .gmh-dropdown-opt.is-active { background: rgba(var(--gmh-glow-rgb, 66, 133, 244), 0.20); color: #F8F9FA; }
+     :host([data-capsule-theme="proglow"][data-page-scheme="light"]) .gmh-dropdown-opt.is-active { background: rgba(var(--gmh-glow-rgb, 66, 133, 244), 0.14); color: var(--gmh-glow-text, #0B57D0); }
+     .gmh-dropdown-opt-text { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+     .gmh-dropdown-check { flex: 0 0 auto; width: 13px; height: 13px; display: inline-flex; align-items: center; justify-content: center; opacity: 0; }
+     .gmh-dropdown-opt.is-active .gmh-dropdown-check { opacity: 1; }
+     @media (prefers-reduced-motion: reduce) {
+       .gmh-dropdown-trigger, .gmh-dropdown-caret, .gmh-dropdown-opt { transition: none; }
+     }
      .gmh-language {
       min-width:0; max-width:65%; border:1px solid currentColor; border-radius:10px;
       color:inherit; background:transparent; font:inherit; padding:5px 8px; cursor:pointer;
@@ -8521,7 +8650,248 @@
   }
 
   /** 立即收起浮层面板并复位管理态（兼容原生 Popover API 与降级 class） */
+  let dropdownSerial = 0;
+  let activeDropdown = null;
+
+  function closeActiveDropdown(restoreFocus = false) {
+    if (!activeDropdown) return;
+    const current = activeDropdown;
+    activeDropdown = null;
+    if (typeof current.menu.hidePopover === 'function') {
+      try {
+        if (current.menu.matches(':popover-open')) current.menu.hidePopover();
+      } catch (_) {
+        // 降级隐藏
+      }
+    }
+    current.menu.hidden = true;
+    current.menu.remove();
+    current.trigger.setAttribute('aria-expanded', 'false');
+    if (restoreFocus && current.trigger.isConnected) {
+      current.trigger.focus({ preventScroll: true });
+    }
+  }
+
+  function createCustomDropdown({ className = '', ariaLabel = '', dataset = {}, options = [], value = '', onChange } = {}) {
+    const id = 'gmh-dd-menu-' + (++dropdownSerial);
+    const trigger = createElement('button', ('gmh-dropdown-trigger ' + className).trim());
+    trigger.type = 'button';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-controls', id);
+    if (ariaLabel) trigger.setAttribute('aria-label', ariaLabel);
+    for (const [k, v] of Object.entries(dataset || {})) trigger.dataset[k] = String(v);
+
+    const labelEl = createElement('span', 'gmh-dropdown-label');
+    const caretEl = createElement('span', 'gmh-dropdown-caret');
+    caretEl.setAttribute('aria-hidden', 'true');
+    const caretSvg = createSvgElement('svg', {
+      viewBox: '0 0 12 12',
+      width: 12,
+      height: 12,
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': 1.6,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+    });
+    caretSvg.append(createSvgElement('path', { d: 'M3 4.5l3 3 3-3' }));
+    caretEl.append(caretSvg);
+    trigger.append(labelEl, caretEl);
+
+    const menu = createElement('div', 'gmh-dropdown-menu');
+    menu.id = id;
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('popover', 'manual');
+    if (ariaLabel) menu.setAttribute('aria-label', ariaLabel);
+    menu.hidden = true;
+
+    let currentOptions = [];
+    let currentValue = String(value ?? '');
+
+    function syncLabel() {
+      const matched = currentOptions.find((o) => String(o.value) === currentValue);
+      labelEl.textContent = matched ? matched.label : (currentOptions[0]?.label || '');
+      if (matched && matched.lang) labelEl.lang = matched.lang;
+      else labelEl.removeAttribute('lang');
+    }
+
+    function renderOptions() {
+      menu.replaceChildren();
+      for (const opt of currentOptions) {
+        const optVal = String(opt.value);
+        const btn = createElement('button', 'gmh-dropdown-opt');
+        btn.type = 'button';
+        btn.setAttribute('role', 'option');
+        btn.dataset.value = optVal;
+        const selected = optVal === currentValue;
+        btn.classList.toggle('is-active', selected);
+        btn.setAttribute('aria-selected', String(selected));
+        if (opt.lang) btn.lang = opt.lang;
+        const txt = createElement('span', 'gmh-dropdown-opt-text', opt.label);
+        const checkWrap = createElement('span', 'gmh-dropdown-check');
+        checkWrap.setAttribute('aria-hidden', 'true');
+        const checkSvg = createSvgElement('svg', {
+          viewBox: '0 0 13 13',
+          width: 13,
+          height: 13,
+          fill: 'none',
+          stroke: 'currentColor',
+          'stroke-width': 1.8,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+        });
+        checkSvg.append(createSvgElement('path', { d: 'M2.5 7l3 3 5.5-6' }));
+        checkWrap.append(checkSvg);
+        btn.append(txt, checkWrap);
+        btn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          const prev = currentValue;
+          currentValue = optVal;
+          syncLabel();
+          renderOptions();
+          closeActiveDropdown(true);
+          if (typeof onChange === 'function' && (optVal !== prev || opt.value === '')) {
+            onChange(optVal);
+          }
+        });
+        menu.appendChild(btn);
+      }
+    }
+
+    function positionMenu() {
+      const rect = trigger.getBoundingClientRect();
+      const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 768;
+      const width = Math.min(Math.max(rect.width, 172), Math.min(320, vw - 16));
+      menu.style.width = width + 'px';
+      const maxH = 260;
+      const spaceBelow = vh - rect.bottom - 10;
+      const spaceAbove = rect.top - 10;
+      const flipUp = spaceBelow < Math.min(180, maxH) && spaceAbove > spaceBelow;
+      const avail = Math.max(96, Math.min(maxH, flipUp ? spaceAbove : spaceBelow));
+      menu.style.maxHeight = avail + 'px';
+      const left = Math.min(Math.max(8, rect.left), Math.max(8, vw - width - 8));
+      menu.style.left = left + 'px';
+      if (flipUp) {
+        menu.style.top = 'auto';
+        menu.style.bottom = Math.max(8, vh - rect.top + 6) + 'px';
+      } else {
+        menu.style.bottom = 'auto';
+        menu.style.top = Math.min(vh - 8, rect.bottom + 6) + 'px';
+      }
+    }
+
+    function openMenu(focusEdge = 'active') {
+      if (activeDropdown && activeDropdown.trigger === trigger) {
+        closeActiveDropdown(false);
+        return;
+      }
+      closeActiveDropdown(false);
+      renderOptions();
+      const mountParent = shadowRootRef || document.body;
+      menu.hidden = false;
+      mountParent.appendChild(menu);
+      if (typeof menu.showPopover === 'function') {
+        try {
+          if (!menu.matches(':popover-open')) menu.showPopover();
+        } catch (_) {
+          // 降级使用普通 fixed 浮层
+        }
+      }
+      positionMenu();
+      trigger.setAttribute('aria-expanded', 'true');
+      activeDropdown = { trigger, menu };
+      const opts = Array.from(menu.querySelectorAll('.gmh-dropdown-opt'));
+      const targetBtn =
+        focusEdge === 'last'
+          ? opts[opts.length - 1]
+          : focusEdge === 'first'
+            ? opts[0]
+            : opts.find((b) => b.classList.contains('is-active')) || opts[0];
+      targetBtn?.focus({ preventScroll: true });
+      targetBtn?.scrollIntoView?.({ block: 'nearest' });
+    }
+
+    trigger.addEventListener('click', (event) => {
+      event.stopPropagation();
+      openMenu('active');
+    });
+
+    trigger.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        openMenu('active');
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        openMenu('last');
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openMenu('active');
+      }
+    });
+
+    menu.addEventListener('keydown', (event) => {
+      const opts = Array.from(menu.querySelectorAll('.gmh-dropdown-opt'));
+      if (!opts.length) return;
+      const idx = opts.indexOf(shadowRootRef?.activeElement || document.activeElement);
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        const next = opts[(idx + 1) % opts.length];
+        next.focus({ preventScroll: true });
+        next.scrollIntoView?.({ block: 'nearest' });
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        const next = opts[(idx - 1 + opts.length) % opts.length];
+        next.focus({ preventScroll: true });
+        next.scrollIntoView?.({ block: 'nearest' });
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        opts[0].focus({ preventScroll: true });
+        opts[0].scrollIntoView?.({ block: 'nearest' });
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        opts[opts.length - 1].focus({ preventScroll: true });
+        opts[opts.length - 1].scrollIntoView?.({ block: 'nearest' });
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeActiveDropdown(true);
+      } else if (event.key === 'Tab') {
+        closeActiveDropdown(false);
+      }
+    });
+
+    const apiSetOptions = (nextOptions, nextValue) => {
+      currentOptions = Array.isArray(nextOptions) ? nextOptions : [];
+      if (nextValue !== undefined) currentValue = String(nextValue ?? '');
+      syncLabel();
+      if (activeDropdown && activeDropdown.trigger === trigger) {
+        renderOptions();
+        positionMenu();
+      }
+    };
+
+    Object.defineProperty(trigger, 'value', {
+      get: () => currentValue,
+      set: (v) => {
+        currentValue = String(v ?? '');
+        syncLabel();
+        if (activeDropdown && activeDropdown.trigger === trigger) renderOptions();
+      },
+      configurable: true,
+    });
+    trigger.setOptions = apiSetOptions;
+    trigger.open = openMenu;
+    trigger.close = (restoreFocus = false) => {
+      if (activeDropdown && activeDropdown.trigger === trigger) closeActiveDropdown(restoreFocus);
+    };
+    apiSetOptions(options, currentValue);
+    return trigger;
+  }
+
   function closePopover() {
+    closeActiveDropdown(false);
     if (!popoverEl || popoverEl.hidden) return;
     if (typeof popoverEl.hidePopover === 'function') {
       try {
@@ -8820,6 +9190,7 @@
 
   /** 渲染统一浮层（默认显示智能排序的账号额度列表，点击设置图标原地切换为管理与设置视图） */
   function renderUnifiedPanel(openSettings=false) {
+    closeActiveDropdown(false);
     if (!popoverBodyEl || !isPopoverOpen) return;
     if(isManageMode&&!openSettings)return;
     if (historyView) {
@@ -9139,6 +9510,7 @@
 
   /** 设置导航固定占位，各板块独立滚动。 */
   function renderInlineManageView(preserveScroll = true) {
+    closeActiveDropdown(false);
     if (historyView) return;
     const scroll = preserveScroll ? popoverBodyEl.querySelector('.gmh-settings-panel')?.scrollTop || 0 : 0;
     const activeTab = normalizeSettingsTab(preferences.settingsTab);
@@ -9271,22 +9643,24 @@
 
     if (activeTab === 'appearance') {
       const prefGroup = section((translate('uiAppearance')));
-      const localeRow=createElement('label','gmh-pref-row');
-      const picker=createElement('select','gmh-language');
-      picker.dataset.pref='language';
-      picker.setAttribute('aria-label',translate('uiLanguage'));
-      for(const [code,name] of Object.entries({auto:translate('uiAutoPageOrSystem'),...languageNames})){
-        const option=createElement('option','',name);
-        option.value=code;
-        if(code!=='auto') option.lang=code;
-        picker.appendChild(option);
-      }
-      picker.value=preferences.language;
-      picker.addEventListener('change',()=>{
-        preferences.language=normalizeLanguage(picker.value);
-        savePreferences();
-        refreshLanguage();
-        popoverBodyEl.querySelector('.gmh-language')?.focus({preventScroll:true});
+      const localeRow=createElement('div','gmh-pref-row');
+      const localeOptions=Object.entries({auto:translate('uiAutoPageOrSystem'),...languageNames}).map(([code,name])=>({
+        value:code,
+        label:name,
+        lang:code!=='auto'?code:'',
+      }));
+      const picker=createCustomDropdown({
+        className:'gmh-language',
+        ariaLabel:translate('uiLanguage'),
+        dataset:{pref:'language'},
+        options:localeOptions,
+        value:preferences.language,
+        onChange:(val)=>{
+          preferences.language=normalizeLanguage(val);
+          savePreferences();
+          refreshLanguage();
+          popoverBodyEl.querySelector('.gmh-language')?.focus({preventScroll:true});
+        },
       });
       localeRow.append(createElement('span','gmh-pref-title',translate('uiLanguage')),picker);
       prefGroup.appendChild(localeRow);
@@ -10019,7 +10393,7 @@
       }
       if (event.target && event.target.closest && event.target.closest('.gmh-version')) {
         const now = Date.now();
-        privacyVersionClicks = privacyVersionClicks.filter((ts) => now - ts < 1800);
+        privacyVersionClicks = privacyVersionClicks.filter((ts) => now - ts < 2000);
         privacyVersionClicks.push(now);
         if (privacyVersionClicks.length >= 5) {
           privacyVersionClicks = [];
@@ -10079,6 +10453,7 @@
     popoverNoticeEl.hidden = true;
 
     popoverBodyEl = createElement('div', 'gmh-popover-body');
+    popoverBodyEl.addEventListener('scroll', () => closeActiveDropdown(false), { passive: true });
     popoverEl.append(head, popoverNoticeEl, popoverBodyEl);
     shadowRootRef.appendChild(popoverEl);
 
@@ -10096,6 +10471,9 @@
   function handleDocumentPointerDown(event) {
     if (ownLockClick || !hostElement || !isPopoverOpen) return;
     const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+    if (activeDropdown && !path.includes(activeDropdown.trigger) && !path.includes(activeDropdown.menu)) {
+      closeActiveDropdown(false);
+    }
     if (!path.includes(hostElement)) closePopover();
   }
 
@@ -10485,25 +10863,28 @@
   function catalogTiers(panel){
     return ['低','中','高'].filter(tier=>getOwnMenuItems(panel).some(n=>matchesThinkingOption(n,tier)));
   }
-  function fillCatalog(select,target){
-    if(!select)return;
+  function fillCatalog(control,target){
+    if(!control)return;
     const cache=readGmJson(catalogKey,{});
     const names=cleanCatalog(cache?.models);
-    select.replaceChildren();
-    for(const label of ['',...names]){
-      const option=createElement('option','',label||(names.length?(translate('uiCustomModel')):(translate('uiNoListTypeManually'))));
-      option.value=label;select.append(option);
-    }
-    select.value=names.find(n=>lockKey(n)===lockKey(target||''))||'';
+    const opts=['',...names].map((label)=>({
+      value:label,
+      label:label||(names.length?(translate('uiCustomModel')):(translate('uiNoListTypeManually'))),
+    }));
+    const selected=names.find(n=>lockKey(n)===lockKey(target||''))||'';
+    if(typeof control.setOptions==='function') control.setOptions(opts,selected);
     const tiers=cleanCatalog(cache?.levels);
-    select.title=tiers.length?(translate('uiLevelsFound')+ ' · ')+tiers.map(displayTier).join(' / '):(translate('uiPageModels'));
+    control.title=tiers.length?(translate('uiLevelsFound')+ ' · ')+tiers.map(displayTier).join(' / '):(translate('uiPageModels'));
   }
   function storeCatalog(models,levels){
     const old=readGmJson(catalogKey,{});
     const next={models:cleanCatalog(models?.length?models:old?.models),levels:cleanCatalog(levels?.length?levels:old?.levels)};
     if(!next.models.length||JSON.stringify(old)===JSON.stringify(next))return;
     writeGmJson(catalogKey,next);
-    fillCatalog(popoverBodyEl?.querySelector('.gmh-model-select'),preferences.chatTarget.model);
+    for(const el of popoverBodyEl?.querySelectorAll('.gmh-model-select')||[]){
+      const preset=el.dataset.preset==='high'?preferences.highTarget:preferences.chatTarget;
+      fillCatalog(el,preset?.model||'');
+    }
   }
   let manualTierClickHandler = null;
   function stopCatalogWatch(){
@@ -10726,8 +11107,18 @@
       modelInput.setAttribute('data-role', 'lock-model-input');
       modelInput.setAttribute('data-preset', presetKey);
       modelInput.setAttribute('aria-label', titleText + (translate('uiModelName')));
-      const choose = createElement('select', 'gmh-model-select');
-      choose.setAttribute('aria-label', titleText + (translate('uiPageModels')));
+      const choose = createCustomDropdown({
+        className: 'gmh-model-select',
+        ariaLabel: titleText + (translate('uiPageModels')),
+        dataset: { preset: presetKey },
+        options: [],
+        value: '',
+        onChange: (val) => {
+          if (!val) { modelInput.focus(); modelInput.select(); return; }
+          modelInput.value = val;
+          commitModelInput();
+        },
+      });
       const scan = createElement('button', 'gmh-model-scan');
       scan.type = 'button'; scan.title = (translate('uiRescan')); scan.setAttribute('aria-label', scan.title);
       scan.append(createIconSvg('refresh', 16));
@@ -10803,10 +11194,6 @@
         savePreferences();
         draw();
         syncChatLock();
-      };
-      choose.onchange = () => {
-        if (!choose.value) { modelInput.focus(); modelInput.select(); return; }
-        modelInput.value = choose.value; commitModelInput();
       };
       scan.onclick = async () => {
         scan.disabled = true; summary.textContent = (translate('uiReadingModelMenu'));
@@ -11460,6 +11847,11 @@
       }
     }
     if(event.key!=='Escape'||!isPopoverOpen||(catalogBusy&&!event.isTrusted))return;
+    if(activeDropdown){
+      event.preventDefault();
+      closeActiveDropdown(true);
+      return;
+    }
     const trigger=activeTriggerBtn;
     closePopover();
     if(trigger?.isConnected)trigger.focus({preventScroll:true});
