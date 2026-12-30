@@ -11,7 +11,7 @@
 // @name:pt        Gemini Usage Monitor (Multi-Account)
 // @name:ru        Gemini Usage Monitor (Multi-Account)
 // @namespace      custom-multi-account-fork
-// @version        1.1.0
+// @version        1.1.1-alpha.1
 // @description    Show independent 5-hour and weekly usage limits and reset countdowns for each account below the Gemini input in native flat style.
 // @description:zh-CN 在 Gemini 输入框下方以原生扁平极简风格显示各账号独立的 5 小时与每周用量限额及重置倒计时。
 // @description:zh-TW 在 Gemini 輸入框下方以原生扁平極簡風格顯示各帳號獨立的 5 小時與每週用量限額及重設倒數。
@@ -45,7 +45,7 @@
  * Fork: Gemini Usage Monitor by Zaazu (MIT)
  * Original: Gemini-HUD-Limit-Monitor by ZeroCool22 (MIT)
  *
- * 1.1.0 模块目录（零构建依赖、纯原生 DOM/SVG + 开放式 Shadow DOM）：
+ * 1.1.1-alpha.1 模块目录（零构建依赖、纯原生 DOM/SVG + 开放式 Shadow DOM）：
  *   1. 常量配置与脚本元数据
  *   2. 通用工具、时间解析、SVG 图标与十语种文案
  *   3. 用量数据抓取、防回退校验与跨标签同步
@@ -62,7 +62,7 @@
   // 模块一：常量配置与脚本元数据
 
   const LOG_TAG = '[GMH]';
-  const FALLBACK_VERSION = '1.1.0';
+  const FALLBACK_VERSION = '1.1.1-alpha.1';
   const VERSION =
     (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) ||
     FALLBACK_VERSION;
@@ -5501,6 +5501,11 @@
       .replace(/[(（\[][^)）\]]*[\u0040\uFF20][^)）\]]*[)）\]]/g, ' ')
       // 剥离独立出现的邮箱片段
       .replace(/[^\s,，;；()]*[\u0040\uFF20][^\s,，;；()]*/g, ' ')
+      // 剥离多语种账号状态提醒尾巴（如「，关于账号的...」「, about your account」「action needed」）
+      .replace(
+        /[\s,，;；:：|—–-]*(?:关于\s*(?:账号|帐号)|關於\s*(?:帳號|帳戶|賬號|賬戶)|(?:账号|帐号|帳號|帳戶)(?:的)?(?:重要信息|重要資訊|提醒|警报|警報)|需要(?:采取|採取)(?:措施|行动|行動)|管理您的\s*google\s*(?:账号|帐号|帳號|帳戶)|about\s+(?:your|this)\s+account|important\s+account|action\s+(?:needed|required)|account\s+alert|manage\s+your\s+google\s+account).*$/i,
+        ''
+      )
       // 剥离 Google One 会员 / Google Account 等尾部标签
       .replace(
         /[\s,，;；:：|—–-]*(?:google\s+one\b.*|google\s*(?:account|账号|帳號|帳戶|アカウント|계정|konto|cuenta|compte|conta|аккаунт)\s*)$/i,
@@ -5587,12 +5592,79 @@
     }
   }
 
+  // 隐藏「隐私守护」模式：专为录屏、截 README 实机图与公开发帖演示设计，纯实色替换零透底，不修改已保存缓存。
+  const PRIVACY_GUARD_SESSION_KEY = 'gmh:privacy-guard-v1';
+  const PRIVACY_GUARD_PROFILES = [
+    { name: 'Work', letter: 'W', bg: '#1A73E8', fg: '#FFFFFF' },
+    { name: 'Personal', letter: 'P', bg: '#D93025', fg: '#FFFFFF' },
+    { name: 'School', letter: 'S', bg: '#188038', fg: '#FFFFFF' },
+    { name: 'Studio', letter: 'U', bg: '#8430CE', fg: '#FFFFFF' },
+  ];
+  let privacyGuardEnabled = false;
+  try {
+    privacyGuardEnabled = sessionStorage.getItem(PRIVACY_GUARD_SESSION_KEY) === '1';
+  } catch (_) {
+    privacyGuardEnabled = false;
+  }
+
+  function getPrivacyGuardProfile(slotNumber) {
+    if (slotNumber >= 0 && slotNumber < PRIVACY_GUARD_PROFILES.length) {
+      return PRIVACY_GUARD_PROFILES[slotNumber];
+    }
+    const labelNum = slotNumber + 1;
+    return { name: 'Account ' + labelNum, letter: String(labelNum), bg: '#5F6368', fg: '#FFFFFF' };
+  }
+
+  function applyPrivacyGuardState() {
+    if (document.documentElement) {
+      if (privacyGuardEnabled) document.documentElement.dataset.gmhPrivacyGuard = '1';
+      else delete document.documentElement.dataset.gmhPrivacyGuard;
+    }
+    if (hostElement) {
+      if (privacyGuardEnabled) hostElement.dataset.privacyGuard = '1';
+      else delete hostElement.dataset.privacyGuard;
+    }
+    syncPopoverHeaderState();
+    if (isPopoverOpen) renderUnifiedPanel(true);
+  }
+
+  function setPrivacyGuard(enabled, options) {
+    privacyGuardEnabled = Boolean(enabled);
+    try {
+      if (privacyGuardEnabled && options && options.persist) {
+        sessionStorage.setItem(PRIVACY_GUARD_SESSION_KEY, '1');
+      } else if (!privacyGuardEnabled) {
+        sessionStorage.removeItem(PRIVACY_GUARD_SESSION_KEY);
+      }
+    } catch (_) {
+      // 忽略受限环境的 sessionStorage 异常
+    }
+    applyPrivacyGuardState();
+    return privacyGuardEnabled;
+  }
+
+  function togglePrivacyGuard(options) {
+    return setPrivacyGuard(!privacyGuardEnabled, options);
+  }
+
   /**
    * 解析指定槽位的展示身份（头像地址、纯净昵称与无图时的首字/序号圆徽标）。
    * 界面主文案彻底告别裸 u0/u1，未命名新槽位仅以「账号 N」兜底。
    */
   function resolveSlotIdentity(slotId) {
     const slotNumber = Number(slotId.slice(1));
+    if (privacyGuardEnabled) {
+      const pg = getPrivacyGuardProfile(slotNumber);
+      return {
+        slotNumber,
+        displayName: pg.name,
+        hasCustomName: true,
+        avatarUrl: '',
+        fallbackLabel: pg.letter,
+        privacyBg: pg.bg,
+        privacyFg: pg.fg,
+      };
+    }
     const fallbackName = (translate('uiAccount')+' ') + (slotNumber + 1);
     const profile = readGmJson(slotId + PROFILE_KEY_SUFFIX, {});
     const rawCandidate = preferences['name' + slotId] || (profile && profile.name);
@@ -5632,6 +5704,13 @@
 
   function createAvatarElement(identity,diameter=34) {
     const avatarBox = createElement('span', 'gmh-avatar', identity.fallbackLabel);
+    if (privacyGuardEnabled || identity.privacyBg) {
+      avatarBox.classList.add('is-privacy-guard');
+      avatarBox.style.setProperty('--gmh-pg-bg', identity.privacyBg || '#1A73E8');
+      avatarBox.style.setProperty('--gmh-pg-fg', identity.privacyFg || '#FFFFFF');
+      avatarBox.append(avatarRing(diameter));
+      return avatarBox;
+    }
     if (identity.avatarUrl) {
       const img = createElement('img');
       img.alt = '';
@@ -5647,6 +5726,8 @@
   // 模块五：唯一统一 Shadow DOM 样式表（严禁重复追加或覆盖补丁）
 
   const SHADOW_STYLESHEET = `
+     .gmh-avatar.is-privacy-guard { background: var(--gmh-pg-bg, #1A73E8); color: var(--gmh-pg-fg, #FFFFFF); font-weight: 650; }
+     .gmh-privacy-badge { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-inline-start: 6px; vertical-align: middle; background: #188038; box-shadow: 0 0 0 2px rgba(24, 128, 56, 0.24); }
      .gmh-language {
       min-width:0; max-width:65%; border:1px solid currentColor; border-radius:10px;
       color:inherit; background:transparent; font:inherit; padding:5px 8px; cursor:pointer;
@@ -8401,6 +8482,12 @@
         slotBadge.append(bar, document.createTextNode(displaySlot(currentSlot)));
         popoverTitleEl.append(slotBadge);
       }
+      if (privacyGuardEnabled) {
+        const pgBadge = createElement('span', 'gmh-privacy-badge');
+        pgBadge.title = 'Privacy Guard';
+        pgBadge.setAttribute('aria-label', 'Privacy Guard');
+        popoverTitleEl.append(pgBadge);
+      }
     }
     if (popoverModeBtn) {
       const rem = isRemainingMode();
@@ -9923,6 +10010,23 @@
     popoverTitleEl = createElement('strong', 'gmh-popover-title', (translate('uiAccountsLimits')));
 
     popoverTitleEl.id='gmh-panel-title';
+    let privacyVersionClicks = [];
+    popoverTitleEl.addEventListener('click', (event) => {
+      if (event.shiftKey) {
+        event.preventDefault();
+        togglePrivacyGuard();
+        return;
+      }
+      if (event.target && event.target.closest && event.target.closest('.gmh-version')) {
+        const now = Date.now();
+        privacyVersionClicks = privacyVersionClicks.filter((ts) => now - ts < 1800);
+        privacyVersionClicks.push(now);
+        if (privacyVersionClicks.length >= 5) {
+          privacyVersionClicks = [];
+          togglePrivacyGuard();
+        }
+      }
+    });
     // 面板顶部按钮全面纯 SVG 图标化（口径双态切换 + 旋转刷新全部 + 管理与设置 + 关闭）
     popoverModeBtn = createElement('button', 'gmh-head-icon-btn');
     popoverModeBtn.type = 'button';
@@ -11867,6 +11971,31 @@
         position:fixed;pointer-events:none !important;z-index:90;display:block;
         margin:0;padding:0;border:0;background:transparent;transition:opacity 120ms ease-out;
       }
+      html[data-gmh-privacy-guard="1"] :is(a[href*="SignOutOptions"],button[aria-label*="Google" i],a[aria-label*="Google" i],button[data-testid*="account" i]) {
+        position:relative !important;
+      }
+      html[data-gmh-privacy-guard="1"] :is(a[href*="SignOutOptions"],button[aria-label*="Google" i],a[aria-label*="Google" i],button[data-testid*="account" i]) img {
+        opacity:0 !important;
+        visibility:hidden !important;
+      }
+      html[data-gmh-privacy-guard="1"] :is(a[href*="SignOutOptions"],button[aria-label*="Google" i],a[aria-label*="Google" i],button[data-testid*="account" i])::after {
+        content:"G" !important;
+        position:absolute !important;
+        inset:2px !important;
+        border-radius:50% !important;
+        background:#3C4043 !important;
+        color:#FFFFFF !important;
+        display:grid !important;
+        place-items:center !important;
+        font:600 13px/1 system-ui,sans-serif !important;
+        pointer-events:none !important;
+        z-index:2 !important;
+      }
+      html[data-gmh-privacy-guard="1"] :is(bard-sidenav .conversation-title,side-navigation-content .conversation-title,conversations-list a,bard-sidenav a[href*="/app/"],[data-test-id="conversation"]) {
+        filter:blur(6px) !important;
+        user-select:none !important;
+        opacity:0.55 !important;
+      }
       @media (prefers-reduced-motion: reduce) {body > canvas.gmh-voice-wave {transition:none}}
     `;
     (document.head || document.documentElement).appendChild(style);
@@ -13024,6 +13153,7 @@
       window.addEventListener('popstate',followLanguage);
       syncSendShortcut();
       injectPageStyle();
+      applyPrivacyGuardState();
 
       // 启动时优先合并 GM 存储中的跨标签最新状态
       const storedLatest = readGmJson(GM_STORAGE_KEY, null);
@@ -13106,6 +13236,12 @@
       version: VERSION,
       inspectVoice,
       testDelta,
+      cleanAccountName,
+      setPrivacyGuard,
+      togglePrivacyGuard,
+      get privacyGuard() {
+        return privacyGuardEnabled;
+      },
       readCollapsedModelState,
       rememberObservedModel,
       recordUsageHistory,
