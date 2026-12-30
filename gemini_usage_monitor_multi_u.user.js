@@ -11,7 +11,7 @@
 // @name:pt        Gemini Usage Monitor (Multi-Account)
 // @name:ru        Gemini Usage Monitor (Multi-Account)
 // @namespace      custom-multi-account-fork
-// @version        1.0.0
+// @version        1.1.0
 // @description    Show independent 5-hour and weekly usage limits and reset countdowns for each account below the Gemini input in native flat style.
 // @description:zh-CN 在 Gemini 输入框下方以原生扁平极简风格显示各账号独立的 5 小时与每周用量限额及重置倒计时。
 // @description:zh-TW 在 Gemini 輸入框下方以原生扁平極簡風格顯示各帳號獨立的 5 小時與每週用量限額及重設倒數。
@@ -45,7 +45,7 @@
  * Fork: Gemini Usage Monitor by Zaazu (MIT)
  * Original: Gemini-HUD-Limit-Monitor by ZeroCool22 (MIT)
  *
- * 1.0.0 模块目录（零构建依赖、纯原生 DOM/SVG + 开放式 Shadow DOM）：
+ * 1.1.0 模块目录（零构建依赖、纯原生 DOM/SVG + 开放式 Shadow DOM）：
  *   1. 常量配置与脚本元数据
  *   2. 通用工具、时间解析、SVG 图标与十语种文案
  *   3. 用量数据抓取、防回退校验与跨标签同步
@@ -62,7 +62,7 @@
   // 模块一：常量配置与脚本元数据
 
   const LOG_TAG = '[GMH]';
-  const FALLBACK_VERSION = '1.0.0';
+  const FALLBACK_VERSION = '1.1.0';
   const VERSION =
     (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) ||
     FALLBACK_VERSION;
@@ -162,11 +162,11 @@
 
   // Millisecond units keep all five steppers exact at both ends.
   const timings = [
-    ['barMs', '进度条速度', 100, 2000, 50, 200],
-    ['pauseMs', '残影停留', 100, 1000, 100, 300],
-    ['collapseMs', '残影收拢', 100, 1000, 100, 400],
-    ['digitMs', '数字滚动速度', 100, 500, 50, 150],
-    ['badgeMs', '提示停留', 500, 15000, 500, 1500],
+    ['barMs', ("uiBarSpeed"), 100, 2000, 50, 200],
+    ['pauseMs', ("uiTrailDelay"), 100, 1000, 100, 300],
+    ['collapseMs', ("uiTrailFade"), 100, 1000, 100, 400],
+    ['digitMs', ("uiDigitSpeed"), 100, 500, 50, 150],
+    ['badgeMs', ("uiHintDuration"), 500, 15000, 500, 1500],
   ];
   function normalizedTimings(saved) {
     const values = {};
@@ -220,11 +220,11 @@
 
   // 图表偏好以整数百分比或像素存储；多号的初值 28% 独立于步长，读回不取整到 30%。
   const chartControls = [
-    ['chartFillTopAlpha', '单号幕布透明度', 0, 85, 5, 50, '%'],
-    ['chartMultiFillAlpha', '多号幕布透明度', 0, 65, 5, 28, '%'],
-    ['chartFillFadeStop', '幕布垂落深度', 30, 100, 5, 85, '%'],
-    ['chartFillVivid', '幕布色彩鲜艳度', 60, 180, 10, 130, '%'],
-    ['chartBtnInsetPx', '折线按钮内缩距离', 0, 32, 2, 14, 'px'],
+    ['chartFillTopAlpha', ("uiSingleFillOpacity"), 0, 85, 5, 50, '%'],
+    ['chartMultiFillAlpha', ("uiGroupFillOpacity"), 0, 65, 5, 28, '%'],
+    ['chartFillFadeStop', ("uiFillDepth"), 30, 100, 5, 85, '%'],
+    ['chartFillVivid', ("uiSaturation"), 60, 180, 10, 130, '%'],
+    ['chartBtnInsetPx', ("uiLineButtonInset"), 0, 32, 2, 14, 'px'],
   ];
   function chartPreferences(source = {}) {
     const values = {};
@@ -257,6 +257,7 @@
 
   /** 全局偏好：口径、排序、界面主题、列表样式、周重置常驻（默认关防截断）与悬停详情、动效样式与停留秒数、提醒与账号池 */
   const DEFAULT_PREFERENCES = {
+    language: 'auto',
     ...chartPreferences(),
     displayMode: 'used',
     sortMode: 'smart',
@@ -290,300 +291,2862 @@
   // 模块二：通用工具、时间解析与十语种文案
 
   const I18N = {
-    'zh-CN': {
-      session: '会话',
-      weekly: '每周',
-      usedSuffix: '已用',
-      usedWord: '已用',
-      remainingWord: '剩余',
-      usedBasis: '已用额度',
-      remainingBasis: '剩余额度',
-      seen: '查看于',
-      refreshTitle: '立即刷新',
-      loading: '正在加载使用限额…',
-      updatedNow: '刚刚更新',
-      resetsAt: '重置时间：{time}',
-      resetsOn: '重置日期：{day} {time}',
-      glowColor: '光效颜色',
-      glowBlue: '蓝',
-      glowRed: '红',
-      glowYellow: '黄',
-      glowGreen: '绿',
-      inputBlur: '输入框模糊度',
-      inputFeather: '光效羽化',
-      tabAppearance: '外观样式',
-      tabGlowInput: '光效与输入框',
-      tabFeatures: '功能与交互',
-      tabAccounts: '账号池',
-      displayModeTitle: '用量显示口径',
-      cleanLinksTitle: '外链直达',
-      cleanLinksDesc: '去除跳转中转壳，直接打开与复制真实链接',
+    "zh": {
+      "session": "会话",
+      "weekly": "每周",
+      "usedSuffix": "已用",
+      "usedWord": "已用",
+      "remainingWord": "剩余",
+      "usedBasis": "已用额度",
+      "remainingBasis": "剩余额度",
+      "seen": "查看于",
+      "refreshTitle": "立即刷新",
+      "loading": "正在加载使用限额…",
+      "updatedNow": "刚刚更新",
+      "resetsAt": "重置时间：{time}",
+      "resetsOn": "重置日期：{day} {time}",
+      "glowColor": "光效颜色",
+      "glowBlue": "蓝",
+      "glowRed": "红",
+      "glowYellow": "黄",
+      "glowGreen": "绿",
+      "inputBlur": "输入框模糊度",
+      "inputFeather": "光效羽化",
+      "tabAppearance": "外观样式",
+      "tabGlowInput": "光效与输入框",
+      "tabFeatures": "功能与交互",
+      "tabAccounts": "账号池",
+      "displayModeTitle": "用量显示口径",
+      "cleanLinksTitle": "外链直达",
+      "cleanLinksDesc": "去除跳转中转壳，直接打开与复制真实链接",
+      "uiBarSpeed": "进度条速度",
+      "uiTrailDelay": "残影停留",
+      "uiTrailFade": "残影收拢",
+      "uiDigitSpeed": "数字滚动速度",
+      "uiHintDuration": "提示停留",
+      "uiSingleFillOpacity": "单号幕布透明度",
+      "uiGroupFillOpacity": "多号幕布透明度",
+      "uiFillDepth": "幕布垂落深度",
+      "uiSaturation": "幕布色彩鲜艳度",
+      "uiLineButtonInset": "折线按钮内缩距离",
+      "uiHigh": "高",
+      "uiMedium": "中",
+      "uiLow": "低",
+      "uiPurple": "紫",
+      "uiCyan": "青",
+      "uiOrange": "橙",
+      "uiGray": "灰",
+      "uiRecordedUsage": "保留期内累计消耗",
+      "uiUpTo500RecordsPer": "最近 30 天内每号最多 500 条。每次观测到额度上涨计一轮，两池同步上涨只计一次。",
+      "uiAccount": "账号",
+      "ui5H": "5 小时",
+      "uiTurns": "轮次",
+      "uiThisAccount": "本号",
+      "uiTotal": "合计",
+      "ui5HSession": "5 小时会话",
+      "uiWeeklyQuota": "每周额度",
+      "uiHistory": "使用历史",
+      "uiHistoryStartsWithTheNext": "暂无记录。下次成功读取额度时开始记录。",
+      "uiLast": "近",
+      "uiTimeRange": "历史时间范围",
+      "ui5HCycle": "5h 轮次",
+      "uiToday": "今日",
+      "uiAll": "全部",
+      "uiChartType": "图表类型",
+      "uiLine": "折线",
+      "uiBars": "柱状",
+      "uiPrevious5HCycle": "上一 5h 轮次",
+      "uiNext5HCycle": "下一 5h 轮次",
+      "uiRestore": "还原",
+      "uiEnlarge": "放大视图",
+      "uiTurn0": "第 {0} 轮",
+      "uiScrollToAdjust": "滚轮调节",
+      "uiShowMore": "展开更多",
+      "uiCollapse": "收起",
+      "uiNoDataZoomOrChange": "当前时间段暂无记录，可滚轮放大或切换周期。",
+      "uiExport": "导出",
+      "uiClearAll": "清空全部",
+      "uiClearAccount": "清空本号",
+      "uiPermanentlyDeleteHistoryFor0": "确定清空 {0} 的历史额度记录？此操作无法撤销。",
+      "uiMultiple": "多号",
+      "uiSingle": "单号",
+      "uiViewHistory": "查看额度历史",
+      "uiShowAccountDetails": "点击展开多号详情",
+      "uiCheckGeminiRetryIn0": "验证或限流保护中 · 约 {0} 分钟后可刷新，请在官网核验",
+      "uiRequestFailed": "请求失败",
+      "uiWrongAccountPathCheckSignin": "账号路径不符，请检查登录状态",
+      "uiNoValidQuota": "未读到有效额度",
+      "uiNoChangeInTwoChecks": "回复完成后连续两次额度未变化",
+      "uiQuotaRequestTimedOut": "读取额度超时",
+      "uiNetworkOrParsingError": "网络或额度解析失败",
+      "uiQuotaRequestIncomplete": "额度请求未完成",
+      "ui0TurnsLeft": "约剩 {0} 轮",
+      "uiTooFewSamplesUsingWindow": "样本不足，暂按窗口均值",
+      "ui0turn12Samples": "近期约 {0}%/轮 · {1}（基于 {2} 次增量）",
+      "uiRefresh": "刷新",
+      "uiRefreshVisibleAccounts": "刷新全部已显示账号",
+      "uiRefreshed": "已刷新",
+      "uiSettings": "管理与设置",
+      "uiAccountsLimits": "账号与额度",
+      "uiRemainingShowUsed": "当前口径：剩余额度（点击切换为已用额度）",
+      "uiUsedShowRemaining": "当前口径：已用额度（点击切换为剩余额度）",
+      "uiBackToAccounts": "返回账号与额度列表",
+      "uiAwaitingQuota": "待读取额度",
+      "uiUntilReset": "重置",
+      "uiLimitReached": "额度已满",
+      "uiundefinedRefreshDue": "↻ 已到点待刷新",
+      "uiUntilAvailable": "后恢复",
+      "uiLowQuota": "余量不足",
+      "uiNoReading": "暂无读数",
+      "uiReset": "重置",
+      "uiCurrent": "当前",
+      "uiInUse": "当前使用中",
+      "ui5HLimit": "5h满",
+      "uiWeeklyLimit": "周满",
+      "uiTimeUnknown": "暂无时间点",
+      "uiNotSynced": "尚未同步",
+      "uiNeed2Increases": "待累积 ≥2 次对话增量",
+      "uiSessionReset": "会话重置",
+      "uiWeeklyReset": "每周重置",
+      "uiLastSync": "上次同步",
+      "uiPerTurn": "单轮估算",
+      "uiAllAccountsHiddenEnableThem": "当前已隐藏全部账号，请点击右上角设置按钮开启显示。",
+      "uiSortAccounts": "账号排序",
+      "uiSmart": "智能",
+      "uiEarliestResetFirstWith10": "优先推荐余量 ≥10% 且最快重置的账号；已用 >90% 的低余量与已满账号沉底",
+      "uiManual": "顺序",
+      "uiUseDragOrderFromAccounts": "按账号管理中的手动拖动顺序排列",
+      "uiPriority": "优先级",
+      "uiAccounts": "账号管理",
+      "uiSettingsSections": "设置板块",
+      "uiDecrease": "减少",
+      "uiIncrease": "增加",
+      "uiAppearance": "样式与显示",
+      "uiTheme": "界面主题",
+      "uiNative": "原生跟随",
+      "uiMatchGeminiTheme": "跟随 Gemini 明暗主题",
+      "uiProGlow": "Pro 辉光",
+      "uiFrostedGlassInLightAnd": "跟随页面明暗的毛玻璃",
+      "uiAvatarFrame": "头像框样式",
+      "uiFourColors": "四色框",
+      "uiListStyle": "列表样式",
+      "uiPills": "胶囊",
+      "uiRings": "圆环",
+      "uiAlwaysShowWeeklyReset": "常驻显示周重置时间",
+      "uiShowBothCountdownsInEach": "在账号行内同时并列展示会话与每周倒计时",
+      "uiHideWeeklyQuota": "精简隐藏每周额度",
+      "uiHideWeeklyBarAndColumn": "隐藏底栏每周胶囊与账号面板每周列，后台统计与导出照常记录",
+      "uiDetailsOnHover": "悬停展开详细信息",
+      "uiShowResetTimesAndPerturn": "悬停账号行平滑展开具体重置时间点与单轮估算",
+      "uiChartAndLayout": "图表与布局微调",
+      "uiRestoreDefaults": "恢复默认",
+      "uiResetChartAndLayout": "恢复图表与布局默认值",
+      "uiBarAnimation": "进度条动效",
+      "uiAnimationStyle": "动效样式",
+      "uiNormal": "正常",
+      "uiGrayTrailPausesThenShrinks": "灰色变化段停留后柔和收拢",
+      "uiHealthBar": "血条",
+      "uiRedTrailPausesThenShrinks": "淡红变化段停留后柔和收拢",
+      "uiPreviewDecreasingBalance": "试播当前动效（剩余扣血）",
+      "uiPreviewRisingUsage": "试播当前动效（已用涨额）",
+      "uiPreview": "试播",
+      "uiInputAndProEffects": "输入框与 Pro 光效",
+      "uiSwitchToProGlowTo": "当前为原生跟随主题，切至「Pro 辉光」后立即生效。",
+      "uiProInputStyle": "输入框同步 Pro 样式",
+      "uiMatchGlassAndLowerGlow": "Pro 辉光模式下同步明暗玻璃与底部光效",
+      "uiVoiceEffects": "语音输入光效",
+      "uiProRecordingWaves": "录音 Pro 流体光效",
+      "uiReplaceTheWaveformWithBlue": "语音输入时，用冷蓝靛紫光波替换原生波形",
+      "uiPreviewWavesFor35S": "在输入区试播 3.5 秒横向光波",
+      "uiPreviewGlow": "试播光效",
+      "uiDisplayAndInteraction": "显示与交互",
+      "uiSendWithCtrlEnter": "Ctrl+Enter 发送",
+      "uiEnterAddsALineCtrlEnter": "开启后普通回车换行，Ctrl+Enter 发送",
+      "uiNotifications": "提醒与通知",
+      "uiBackgroundReplyAlert": "后台回复完成提醒",
+      "uiWhenAwayClickTheAlert": "切到其他标签或软件时推送通知，点击直接跳回",
+      "uiTestNotification": "测试通知",
+      "uiTestSystemNotificationsNow": "立即测试系统通知通道",
+      "uiTestingNotifications": "正在测试通知通道…",
+      "uiClickToReturnToThis": "点击可跳回当前标签页",
+      "uiModelAndReasoningLock": "模型与思考等级锁定",
+      "uiDragAccountsToReorderPriority": "直接上下拖动账号卡片即可调整优先级顺序。",
+      "uiAccountIndexEg4": "账号序号（如 4）",
+      "uiNewAccountIndex": "新增账号序号",
+      "uiAdd": "添加",
+      "uiEnterAValidIndexEg": "请输入合法的浏览器账号序号（如 4）。",
+      "uiAccountAlreadyListed": "该账号已在列表中。",
+      "uiCurrentAccount": "当前所在账号",
+      "uiPath": "路径",
+      "uiChartColor": "图表颜色",
+      "uiSetChartAndHistoryMarker": "自定义图表与历史圆点颜色",
+      "uiChooseColor": "颜色选择",
+      "uiViewQuota": "查看额度",
+      "uiRemove": "移除",
+      "uiRefreshingAccounts": "正在刷新已启用账号…",
+      "uiSomeAccountsAreOutOf": "部分账号未更新",
+      "uiSomeUpdatesFailedTryLater": "部分账号刷新失败，请稍后再试",
+      "uiClose": "关闭",
+      "uiCustomModel": "自定义模型",
+      "uiNoListTypeManually": "暂无列表，可手动填写",
+      "uiLevelsFound": "已检测档位",
+      "uiPageModels": "页面模型",
+      "uiScanStopped": "已停止扫描",
+      "uiNoMenuTypeManually": "未发现模型菜单，仍可手动填写",
+      "uiNoAvailableModels": "未识别到可用模型",
+      "uiModelsFound": "检测到模型数",
+      "uiScanIncompleteTypeManually": "扫描未完成，仍可手动填写",
+      "uiEitherPresetIsValid": "匹配任一预设视为正常",
+      "uiRecordShortcut": "点击录制",
+      "uiShortcutAlreadyUsedPickAnother": "与另一预设冲突，请更换",
+      "uiCancelRecording": "取消录制",
+      "uiPressKeysEscCancels": "请按组合键 · Esc 取消",
+      "uiKey": "键",
+      "uiCheckAndSwitchTwoPresets": "双预设核对与快捷切换",
+      "uiStarsForHighReasoning": "高思考模型星光外观",
+      "uiTurningOffKeepsPurpleAnd": "关闭后去掉星点，仅保留紫色思考语义；不影响底栏进度条",
+      "uiShortcut": "快捷键",
+      "uiLeaveBlankForOneModel": "可留空只锁 1 个模型",
+      "uiModelName": "模型名称",
+      "uiRescan": "重新扫描",
+      "uiModel": "模型",
+      "uiReasoningLevel": "思考等级",
+      "uiUnlocked": "不锁",
+      "uiUseCurrent": "捕获当前",
+      "uiTestNow": "立即试跑",
+      "uiClear": "清除",
+      "uiCannotLock": "禁止锁定",
+      "uiSet": "已设",
+      "uiNotSet": "尚未设置",
+      "uiChooseASpecificModelAuto": "禁止锁定「自动 / Auto」，请选择具体模型",
+      "uiReadingModelMenu": "正在读取模型菜单…",
+      "uiCaptured": "已捕获",
+      "uiSetAModelFirst": "请先设置模型再试跑",
+      "uiTestingSwitch": "正在试跑对齐…",
+      "uiTestPassed": "试跑成功",
+      "uiTestIncomplete": "试跑未完成",
+      "uiUnknownCause": "未知原因",
+      "uiCleared": "已清除",
+      "uiModelButtonMissing": "未找到模型切换按钮",
+      "uiModelButtonUnavailable": "模型切换按钮当前不可用",
+      "uiCancelledOrUserTookOver": "对齐被取消或用户已接管",
+      "uiModelMenuDidNotOpen": "点击模型切换按钮后未弹出菜单",
+      "uiModelMissing": "一级菜单未找到模型",
+      "uiModelNotAppliedYet": "模型尚未生效",
+      "uiModelSwitchPending": "模型切换尚未稳定",
+      "uiCannotReopenModelMenu": "切换模型后重开一级菜单失败",
+      "uiReasoningMenuMissing": "菜单中未找到「思考等级」子菜单入口",
+      "uiCannotOpenReasoningSubmenu": "未能展开「思考等级」二级菜单",
+      "uiLevelMissing": "二级菜单未找到思考等级",
+      "uiLevelNotAppliedYet": "思考等级尚未生效",
+      "uiSwitchStopped": "对齐已停止",
+      "uiToolUnavailable": "未找到或未能启用工具",
+      "uiWrongAccountCheckTheCurrent": "账号未切到目标槽位，请核对当前账号",
+      "uiSwitchIncomplete": "切换未完成",
+      "uiScanningTestLater": "模型扫描中，请稍后试跑",
+      "uiHighReasoning": "高思考模型",
+      "uiMainModel": "常用模型",
+      "uiPreset": "预设",
+      "uiChatInputMissing": "当前页面未找到对话输入区",
+      "uiSwitchManuallyOrWait": "请手动切换或等待当前操作完成",
+      "uiChatUnavailableOrUserTook": "当前对话不可用或用户已接管",
+      "uiPageChangedSwitchInterrupted": "页面结构变动导致对齐中断",
+      "uiModelOutsidePresets": "当前模型不在预设内",
+      "uiSwitchWith": "切换快捷键",
+      "uiExtensionAlertFailed": "扩展通知失败",
+      "uiSentViaExtension": "已通过扩展通道发出通知",
+      "uiUnknownError": "未知错误",
+      "uiExtensionAlertsUnavailable": "扩展通知不可用",
+      "uiNotificationFailed": "通知失败",
+      "uiBrowserNotificationsUnsupported": "浏览器不支持原生通知",
+      "uiSentViaBrowser": "已降级通过浏览器原生通知发出通知",
+      "uiBrowserError": "原生通知异常",
+      "uiBlockedByBrowser": "站点通知权限已被浏览器拒绝",
+      "uiClickTestNotificationToGrant": "点击「测试通知」授权",
+      "uiGeminiReplyReady": "Gemini 回复已完成",
+      "uiClickToView": "点击返回查看",
+      "uiFinishRecordingBeforePreviewing": "正在录音，结束后再试播",
+      "uiNoVisibleWaveformOrEditor": "未找到可见的语音波形或文字编辑区",
+      "uiLanguage": "界面语言",
+      "uiAutoPageOrSystem": "自动（页面或系统）",
+      "sampleAction": "预览示例",
+      "sampleTitle": "示例预览",
+      "sampleExit": "返回实测",
+      "sampleBase": "基线",
+      "sampleReset": "重置"
     },
-    'zh-TW': {
-      session: '工作階段',
-      weekly: '每週',
-      usedSuffix: '已用',
-      usedWord: '已用',
-      remainingWord: '剩餘',
-      usedBasis: '已用額度',
-      remainingBasis: '剩餘額度',
-      seen: '查看於',
-      refreshTitle: '立即重新整理',
-      loading: '正在載入用量限制…',
-      updatedNow: '剛剛更新',
-      resetsAt: '重設時間：{time}',
-      resetsOn: '重設日期：{day} {time}',
-      glowColor: '光效顏色',
-      glowBlue: '藍',
-      glowRed: '紅',
-      glowYellow: '黃',
-      glowGreen: '綠',
-      inputBlur: '輸入框模糊度',
-      inputFeather: '光效羽化',
-      tabAppearance: '外觀樣式',
-      tabGlowInput: '光效與輸入框',
-      tabFeatures: '功能與互動',
-      tabAccounts: '帳號池',
-      displayModeTitle: '用量顯示口徑',
-      cleanLinksTitle: '外連直達',
-      cleanLinksDesc: '移除跳轉中繼，直接開啟與複製真實連結',
+    "zh-TW": {
+      "session": "工作階段",
+      "weekly": "每週",
+      "usedSuffix": "已用",
+      "usedWord": "已用",
+      "remainingWord": "剩餘",
+      "usedBasis": "已用額度",
+      "remainingBasis": "剩餘額度",
+      "seen": "查看於",
+      "refreshTitle": "立即重新整理",
+      "loading": "正在載入用量限制…",
+      "updatedNow": "剛剛更新",
+      "resetsAt": "重設時間：{time}",
+      "resetsOn": "重設日期：{day} {time}",
+      "glowColor": "光效顏色",
+      "glowBlue": "藍",
+      "glowRed": "紅",
+      "glowYellow": "黃",
+      "glowGreen": "綠",
+      "inputBlur": "輸入框模糊度",
+      "inputFeather": "光效羽化",
+      "tabAppearance": "外觀樣式",
+      "tabGlowInput": "光效與輸入框",
+      "tabFeatures": "功能與互動",
+      "tabAccounts": "帳號池",
+      "displayModeTitle": "用量顯示口徑",
+      "cleanLinksTitle": "外連直達",
+      "cleanLinksDesc": "移除跳轉中繼，直接開啟與複製真實連結",
+      "uiBarSpeed": "進度條速度",
+      "uiTrailDelay": "殘影停留",
+      "uiTrailFade": "殘影收攏",
+      "uiDigitSpeed": "數字滾動速度",
+      "uiHintDuration": "提示停留",
+      "uiSingleFillOpacity": "單號幕布透明度",
+      "uiGroupFillOpacity": "多號幕布透明度",
+      "uiFillDepth": "幕布垂落深度",
+      "uiSaturation": "幕布色彩鮮艷度",
+      "uiLineButtonInset": "折線按鈕內縮距離",
+      "uiHigh": "高",
+      "uiMedium": "中",
+      "uiLow": "低",
+      "uiPurple": "紫",
+      "uiCyan": "青",
+      "uiOrange": "橙",
+      "uiGray": "灰",
+      "uiRecordedUsage": "保留期內累計消耗",
+      "uiUpTo500RecordsPer": "最近 30 天內每號最多 500 條。每次觀測到額度上漲計一輪，兩池同步上漲只計一次。",
+      "uiAccount": "帳號",
+      "ui5H": "5 小時",
+      "uiTurns": "輪次",
+      "uiThisAccount": "本號",
+      "uiTotal": "合計",
+      "ui5HSession": "5 小時工作階段",
+      "uiWeeklyQuota": "每週額度",
+      "uiHistory": "使用歷史",
+      "uiHistoryStartsWithTheNext": "暫無記錄。下次成功讀取額度時開始記錄。",
+      "uiLast": "近",
+      "uiTimeRange": "歷史時間範圍",
+      "ui5HCycle": "5h 輪次",
+      "uiToday": "今日",
+      "uiAll": "全部",
+      "uiChartType": "圖表類型",
+      "uiLine": "折線",
+      "uiBars": "柱狀",
+      "uiPrevious5HCycle": "上一 5h 輪次",
+      "uiNext5HCycle": "下一 5h 輪次",
+      "uiRestore": "還原",
+      "uiEnlarge": "放大視圖",
+      "uiTurn0": "第 {0} 輪",
+      "uiScrollToAdjust": "滾輪調節",
+      "uiShowMore": "展開更多",
+      "uiCollapse": "收起",
+      "uiNoDataZoomOrChange": "目前時間段暫無記錄，可滾輪放大或切換週期。",
+      "uiExport": "匯出",
+      "uiClearAll": "清空全部",
+      "uiClearAccount": "清空本號",
+      "uiPermanentlyDeleteHistoryFor0": "確定清空 {0} 的歷史額度記錄？此操作無法撤銷。",
+      "uiMultiple": "多號",
+      "uiSingle": "單號",
+      "uiViewHistory": "查看額度歷史",
+      "uiShowAccountDetails": "點選展開多號詳情",
+      "uiCheckGeminiRetryIn0": "驗證或限流保護中 · 約 {0} 分鐘後可重新整理，請在官網核驗",
+      "uiRequestFailed": "請求失敗",
+      "uiWrongAccountPathCheckSignin": "帳號路徑不符，請檢查登入狀態",
+      "uiNoValidQuota": "未讀到有效額度",
+      "uiNoChangeInTwoChecks": "回覆完成後連續兩次額度未變化",
+      "uiQuotaRequestTimedOut": "讀取額度超時",
+      "uiNetworkOrParsingError": "網路或額度解析失敗",
+      "uiQuotaRequestIncomplete": "額度請求未完成",
+      "ui0TurnsLeft": "約剩 {0} 輪",
+      "uiTooFewSamplesUsingWindow": "樣本不足，暫按視窗均值",
+      "ui0turn12Samples": "近期約 {0}%/輪 · {1}（基於 {2} 次增量）",
+      "uiRefresh": "重新整理",
+      "uiRefreshVisibleAccounts": "重新整理全部已顯示帳號",
+      "uiRefreshed": "已重新整理",
+      "uiSettings": "管理與設定",
+      "uiAccountsLimits": "帳號與額度",
+      "uiRemainingShowUsed": "目前口徑：剩餘額度（點選切換為已用額度）",
+      "uiUsedShowRemaining": "目前口徑：已用額度（點選切換為剩餘額度）",
+      "uiBackToAccounts": "返回帳號與額度清單",
+      "uiAwaitingQuota": "待讀取額度",
+      "uiUntilReset": "重設",
+      "uiLimitReached": "額度已滿",
+      "uiundefinedRefreshDue": "↻ 已到點待重新整理",
+      "uiUntilAvailable": "後恢復",
+      "uiLowQuota": "餘量不足",
+      "uiNoReading": "暫無讀數",
+      "uiReset": "重設",
+      "uiCurrent": "目前",
+      "uiInUse": "目前使用中",
+      "ui5HLimit": "5h滿",
+      "uiWeeklyLimit": "週滿",
+      "uiTimeUnknown": "暫無時間點",
+      "uiNotSynced": "尚未同步",
+      "uiNeed2Increases": "待累積 ≥2 次對話增量",
+      "uiSessionReset": "工作階段重設",
+      "uiWeeklyReset": "每週重設",
+      "uiLastSync": "上次同步",
+      "uiPerTurn": "單輪估算",
+      "uiAllAccountsHiddenEnableThem": "目前已隱藏全部帳號，請點選右上角設定按鈕開啟顯示。",
+      "uiSortAccounts": "帳號排序",
+      "uiSmart": "智慧",
+      "uiEarliestResetFirstWith10": "優先推薦餘量 ≥10% 且最快重設的帳號；已用 >90% 的低餘量與已滿帳號沉底",
+      "uiManual": "順序",
+      "uiUseDragOrderFromAccounts": "按帳號管理中的手動拖曳順序排列",
+      "uiPriority": "優先順序",
+      "uiAccounts": "帳號管理",
+      "uiSettingsSections": "設定板塊",
+      "uiDecrease": "減少",
+      "uiIncrease": "增加",
+      "uiAppearance": "樣式與顯示",
+      "uiTheme": "介面主題",
+      "uiNative": "原生跟隨",
+      "uiMatchGeminiTheme": "跟隨 Gemini 明暗主題",
+      "uiProGlow": "Pro 輝光",
+      "uiFrostedGlassInLightAnd": "跟隨頁面明暗的毛玻璃",
+      "uiAvatarFrame": "頭像框樣式",
+      "uiFourColors": "四色框",
+      "uiListStyle": "清單樣式",
+      "uiPills": "膠囊",
+      "uiRings": "圓環",
+      "uiAlwaysShowWeeklyReset": "常駐顯示週重設時間",
+      "uiShowBothCountdownsInEach": "在帳號行內同時並列展示工作階段與每週倒數計時",
+      "uiHideWeeklyQuota": "精簡隱藏每週額度",
+      "uiHideWeeklyBarAndColumn": "隱藏底欄每週膠囊與帳號面板每週列，背景統計與匯出照常記錄",
+      "uiDetailsOnHover": "懸停展開詳細資訊",
+      "uiShowResetTimesAndPerturn": "懸停帳號行平滑展開具體重設時間點與單輪估算",
+      "uiChartAndLayout": "圖表與版面微調",
+      "uiRestoreDefaults": "還原預設值",
+      "uiResetChartAndLayout": "恢復圖表與版面預設值",
+      "uiBarAnimation": "進度條動效",
+      "uiAnimationStyle": "動效樣式",
+      "uiNormal": "正常",
+      "uiGrayTrailPausesThenShrinks": "灰色變化段停留後柔和收攏",
+      "uiHealthBar": "血條",
+      "uiRedTrailPausesThenShrinks": "淡紅變化段停留後柔和收攏",
+      "uiPreviewDecreasingBalance": "試播目前動效（剩餘扣血）",
+      "uiPreviewRisingUsage": "試播目前動效（已用漲額）",
+      "uiPreview": "試播",
+      "uiInputAndProEffects": "輸入框與 Pro 光效",
+      "uiSwitchToProGlowTo": "目前為原生跟隨主題，切至「Pro 輝光」後立即生效。",
+      "uiProInputStyle": "輸入框同步 Pro 樣式",
+      "uiMatchGlassAndLowerGlow": "Pro 輝光模式下同步明暗玻璃與底部光效",
+      "uiVoiceEffects": "語音輸入光效",
+      "uiProRecordingWaves": "錄音 Pro 流體光效",
+      "uiReplaceTheWaveformWithBlue": "語音輸入時，用冷藍靛紫光波替換原生波形",
+      "uiPreviewWavesFor35S": "在輸入區試播 3.5 秒橫向光波",
+      "uiPreviewGlow": "試播光效",
+      "uiDisplayAndInteraction": "顯示與互動",
+      "uiSendWithCtrlEnter": "Ctrl+Enter 傳送",
+      "uiEnterAddsALineCtrlEnter": "開啟後普通Enter換行，Ctrl+Enter 傳送",
+      "uiNotifications": "提醒與通知",
+      "uiBackgroundReplyAlert": "背景回覆完成提醒",
+      "uiWhenAwayClickTheAlert": "切到其他分頁或軟體時推送通知，點選直接跳回",
+      "uiTestNotification": "測試通知",
+      "uiTestSystemNotificationsNow": "立即測試系統通知通道",
+      "uiTestingNotifications": "正在測試通知通道…",
+      "uiClickToReturnToThis": "點選可跳回目前分頁",
+      "uiModelAndReasoningLock": "模型與思考等級鎖定",
+      "uiDragAccountsToReorderPriority": "直接上下拖曳帳號卡片即可調整優先順序順序。",
+      "uiAccountIndexEg4": "帳號序號（如 4）",
+      "uiNewAccountIndex": "新增帳號序號",
+      "uiAdd": "新增",
+      "uiEnterAValidIndexEg": "請輸入合法的瀏覽器帳號序號（如 4）。",
+      "uiAccountAlreadyListed": "該帳號已在清單中。",
+      "uiCurrentAccount": "目前所在帳號",
+      "uiPath": "路徑",
+      "uiChartColor": "圖表顏色",
+      "uiSetChartAndHistoryMarker": "自訂圖表與歷史圓點顏色",
+      "uiChooseColor": "顏色選擇",
+      "uiViewQuota": "查看額度",
+      "uiRemove": "移除",
+      "uiRefreshingAccounts": "正在重新整理已啟用帳號…",
+      "uiSomeAccountsAreOutOf": "部分帳號未更新",
+      "uiSomeUpdatesFailedTryLater": "部分帳號重新整理失敗，請稍後再試",
+      "uiClose": "關閉",
+      "uiCustomModel": "自訂模型",
+      "uiNoListTypeManually": "暫無清單，可手動填寫",
+      "uiLevelsFound": "已偵測檔位",
+      "uiPageModels": "頁面模型",
+      "uiScanStopped": "已停止掃描",
+      "uiNoMenuTypeManually": "未發現模型選單，仍可手動填寫",
+      "uiNoAvailableModels": "未識別到可用模型",
+      "uiModelsFound": "偵測到模型數",
+      "uiScanIncompleteTypeManually": "掃描未完成，仍可手動填寫",
+      "uiEitherPresetIsValid": "匹配任一預設視為正常",
+      "uiRecordShortcut": "點選錄製",
+      "uiShortcutAlreadyUsedPickAnother": "與另一預設衝突，請更換",
+      "uiCancelRecording": "取消錄製",
+      "uiPressKeysEscCancels": "請按組合鍵 · Esc 取消",
+      "uiKey": "鍵",
+      "uiCheckAndSwitchTwoPresets": "雙預設核對與快捷切換",
+      "uiStarsForHighReasoning": "高思考模型星光外觀",
+      "uiTurningOffKeepsPurpleAnd": "關閉後去掉星點，僅保留紫色思考語義；不影響底欄進度條",
+      "uiShortcut": "快捷鍵",
+      "uiLeaveBlankForOneModel": "可留空只鎖 1 個模型",
+      "uiModelName": "模型名稱",
+      "uiRescan": "重新掃描",
+      "uiModel": "模型",
+      "uiReasoningLevel": "思考等級",
+      "uiUnlocked": "不鎖",
+      "uiUseCurrent": "捕獲目前",
+      "uiTestNow": "立即試跑",
+      "uiClear": "清除",
+      "uiCannotLock": "禁止鎖定",
+      "uiSet": "已設",
+      "uiNotSet": "尚未設定",
+      "uiChooseASpecificModelAuto": "禁止鎖定「自動 / Auto」，請選擇具體模型",
+      "uiReadingModelMenu": "正在讀取模型選單…",
+      "uiCaptured": "已捕獲",
+      "uiSetAModelFirst": "請先設定模型再試跑",
+      "uiTestingSwitch": "正在試跑對齊…",
+      "uiTestPassed": "試跑成功",
+      "uiTestIncomplete": "試跑未完成",
+      "uiUnknownCause": "未知原因",
+      "uiCleared": "已清除",
+      "uiModelButtonMissing": "未找到模型切換按鈕",
+      "uiModelButtonUnavailable": "模型切換按鈕目前不可用",
+      "uiCancelledOrUserTookOver": "對齊被取消或使用者已接管",
+      "uiModelMenuDidNotOpen": "點選模型切換按鈕後未彈出選單",
+      "uiModelMissing": "一級選單未找到模型",
+      "uiModelNotAppliedYet": "模型尚未生效",
+      "uiModelSwitchPending": "模型切換尚未穩定",
+      "uiCannotReopenModelMenu": "切換模型後重開一級選單失敗",
+      "uiReasoningMenuMissing": "選單中未找到「思考等級」子選單入口",
+      "uiCannotOpenReasoningSubmenu": "未能展開「思考等級」二級選單",
+      "uiLevelMissing": "二級選單未找到思考等級",
+      "uiLevelNotAppliedYet": "思考等級尚未生效",
+      "uiSwitchStopped": "對齊已停止",
+      "uiToolUnavailable": "未找到或未能啟用工具",
+      "uiWrongAccountCheckTheCurrent": "帳號未切到目標槽位，請核對目前帳號",
+      "uiSwitchIncomplete": "切換未完成",
+      "uiScanningTestLater": "模型掃描中，請稍後試跑",
+      "uiHighReasoning": "高思考模型",
+      "uiMainModel": "常用模型",
+      "uiPreset": "預設",
+      "uiChatInputMissing": "目前頁面未找到對話輸入區",
+      "uiSwitchManuallyOrWait": "請手動切換或等待目前操作完成",
+      "uiChatUnavailableOrUserTook": "目前對話不可用或使用者已接管",
+      "uiPageChangedSwitchInterrupted": "頁面結構變動導致對齊中斷",
+      "uiModelOutsidePresets": "目前模型不在預設內",
+      "uiSwitchWith": "切換快捷鍵",
+      "uiExtensionAlertFailed": "擴充功能通知失敗",
+      "uiSentViaExtension": "已通過擴充功能通道發出通知",
+      "uiUnknownError": "未知錯誤",
+      "uiExtensionAlertsUnavailable": "擴充功能通知不可用",
+      "uiNotificationFailed": "通知失敗",
+      "uiBrowserNotificationsUnsupported": "瀏覽器不支持原生通知",
+      "uiSentViaBrowser": "已降級通過瀏覽器原生通知發出通知",
+      "uiBrowserError": "原生通知異常",
+      "uiBlockedByBrowser": "站點通知權限已被瀏覽器拒絕",
+      "uiClickTestNotificationToGrant": "點選「測試通知」授權",
+      "uiGeminiReplyReady": "Gemini 回覆已完成",
+      "uiClickToView": "點選返回查看",
+      "uiFinishRecordingBeforePreviewing": "正在錄音，結束後再試播",
+      "uiNoVisibleWaveformOrEditor": "未找到可見的語音波形或文字編輯區",
+      "uiLanguage": "介面語言",
+      "uiAutoPageOrSystem": "自動（頁面或系統）",
+      "sampleAction": "預覽範例",
+      "sampleTitle": "範例預覽",
+      "sampleExit": "返回實測",
+      "sampleBase": "基準",
+      "sampleReset": "重設"
     },
-    en: {
-      session: 'Session',
-      weekly: 'Weekly',
-      usedSuffix: 'used',
-      usedWord: 'Used',
-      remainingWord: 'Left',
-      usedBasis: 'Used quota',
-      remainingBasis: 'Remaining quota',
-      seen: 'seen',
-      refreshTitle: 'Refresh now',
-      loading: 'Loading usage limits…',
-      updatedNow: 'Updated just now',
-      resetsAt: 'Resets at {time}',
-      resetsOn: 'Resets on {day} at {time}',
-      glowColor: 'Glow color',
-      glowBlue: 'Blue',
-      glowRed: 'Red',
-      glowYellow: 'Yellow',
-      glowGreen: 'Green',
-      inputBlur: 'Input blur',
-      inputFeather: 'Glow feather',
-      tabAppearance: 'Appearance',
-      tabGlowInput: 'Glow & Input',
-      tabFeatures: 'Features',
-      tabAccounts: 'Accounts',
-      displayModeTitle: 'Quota mode',
-      cleanLinksTitle: 'Direct links',
-      cleanLinksDesc: 'Strip redirect wrappers from external links',
+    "en": {
+      "session": "Session",
+      "weekly": "Weekly",
+      "usedSuffix": "used",
+      "usedWord": "Used",
+      "remainingWord": "Left",
+      "usedBasis": "Used quota",
+      "remainingBasis": "Remaining quota",
+      "seen": "seen",
+      "refreshTitle": "Refresh now",
+      "loading": "Loading usage limits…",
+      "updatedNow": "Updated just now",
+      "resetsAt": "Resets at {time}",
+      "resetsOn": "Resets on {day} at {time}",
+      "glowColor": "Glow color",
+      "glowBlue": "Blue",
+      "glowRed": "Red",
+      "glowYellow": "Yellow",
+      "glowGreen": "Green",
+      "inputBlur": "Input blur",
+      "inputFeather": "Glow feather",
+      "tabAppearance": "Appearance",
+      "tabGlowInput": "Glow & Input",
+      "tabFeatures": "Features",
+      "tabAccounts": "Accounts",
+      "displayModeTitle": "Quota mode",
+      "cleanLinksTitle": "Direct links",
+      "cleanLinksDesc": "Strip redirect wrappers from external links",
+      "uiBarSpeed": "Bar speed",
+      "uiTrailDelay": "Trail delay",
+      "uiTrailFade": "Trail fade",
+      "uiDigitSpeed": "Digit speed",
+      "uiHintDuration": "Hint duration",
+      "uiSingleFillOpacity": "Single fill opacity",
+      "uiGroupFillOpacity": "Group fill opacity",
+      "uiFillDepth": "Fill depth",
+      "uiSaturation": "Saturation",
+      "uiLineButtonInset": "Line button inset",
+      "uiHigh": "High",
+      "uiMedium": "Medium",
+      "uiLow": "Low",
+      "uiPurple": "Purple",
+      "uiCyan": "Cyan",
+      "uiOrange": "Orange",
+      "uiGray": "Gray",
+      "uiRecordedUsage": "Recorded usage",
+      "uiUpTo500RecordsPer": "Up to 500 records per account in 30 days. A rise in either or both meters counts as one turn.",
+      "uiAccount": "Account",
+      "ui5H": "5 h",
+      "uiTurns": "Turns",
+      "uiThisAccount": "This account",
+      "uiTotal": "Total",
+      "ui5HSession": "5 h session",
+      "uiWeeklyQuota": "Weekly quota",
+      "uiHistory": "History",
+      "uiHistoryStartsWithTheNext": "History starts with the next successful reading.",
+      "uiLast": "Last",
+      "uiTimeRange": "Time range",
+      "ui5HCycle": "5 h cycle",
+      "uiToday": "Today",
+      "uiAll": "All",
+      "uiChartType": "Chart type",
+      "uiLine": "Line",
+      "uiBars": "Bars",
+      "uiPrevious5HCycle": "Previous 5 h cycle",
+      "uiNext5HCycle": "Next 5 h cycle",
+      "uiRestore": "Restore",
+      "uiEnlarge": "Enlarge",
+      "uiTurn0": "Turn {0}",
+      "uiScrollToAdjust": "Scroll to adjust",
+      "uiShowMore": "Show more",
+      "uiCollapse": "Collapse",
+      "uiNoDataZoomOrChange": "No data. Zoom or change the range.",
+      "uiExport": "Export",
+      "uiClearAll": "Clear all",
+      "uiClearAccount": "Clear account",
+      "uiPermanentlyDeleteHistoryFor0": "Permanently delete history for {0}?",
+      "uiMultiple": "Multiple",
+      "uiSingle": "Single",
+      "uiViewHistory": "View history",
+      "uiShowAccountDetails": "Show account details",
+      "uiCheckGeminiRetryIn0": "Check Gemini. Retry in ~{0} min after verification or rate limiting.",
+      "uiRequestFailed": "Request failed",
+      "uiWrongAccountPathCheckSignin": "Wrong account path. Check sign-in.",
+      "uiNoValidQuota": "No valid quota",
+      "uiNoChangeInTwoChecks": "No change in two checks after reply",
+      "uiQuotaRequestTimedOut": "Quota request timed out",
+      "uiNetworkOrParsingError": "Network or parsing error",
+      "uiQuotaRequestIncomplete": "Quota request incomplete",
+      "ui0TurnsLeft": "~{0} turns left",
+      "uiTooFewSamplesUsingWindow": "Too few samples, using window mean",
+      "ui0turn12Samples": "~{0}%/turn · {1} ({2} samples)",
+      "uiRefresh": "Refresh",
+      "uiRefreshVisibleAccounts": "Refresh visible accounts",
+      "uiRefreshed": "Refreshed",
+      "uiSettings": "Settings",
+      "uiAccountsLimits": "Accounts & limits",
+      "uiRemainingShowUsed": "Remaining · show used",
+      "uiUsedShowRemaining": "Used · show remaining",
+      "uiBackToAccounts": "Back to accounts",
+      "uiAwaitingQuota": "Awaiting quota",
+      "uiUntilReset": "until reset",
+      "uiLimitReached": "Limit reached",
+      "uiundefinedRefreshDue": "↻ Refresh due",
+      "uiUntilAvailable": "until available",
+      "uiLowQuota": "Low quota",
+      "uiNoReading": "No reading",
+      "uiReset": "Reset",
+      "uiCurrent": "Current",
+      "uiInUse": "In use",
+      "ui5HLimit": "5 h limit",
+      "uiWeeklyLimit": "Weekly limit",
+      "uiTimeUnknown": "Time unknown",
+      "uiNotSynced": "Not synced",
+      "uiNeed2Increases": "Need ≥2 increases",
+      "uiSessionReset": "Session reset",
+      "uiWeeklyReset": "Weekly reset",
+      "uiLastSync": "Last sync",
+      "uiPerTurn": "Per turn",
+      "uiAllAccountsHiddenEnableThem": "All accounts hidden. Enable them in Settings.",
+      "uiSortAccounts": "Sort accounts",
+      "uiSmart": "Smart",
+      "uiEarliestResetFirstWith10": "Earliest reset first with ≥10% left, others last",
+      "uiManual": "Manual",
+      "uiUseDragOrderFromAccounts": "Use drag order from Accounts",
+      "uiPriority": "Priority",
+      "uiAccounts": "Accounts",
+      "uiSettingsSections": "Settings sections",
+      "uiDecrease": "Decrease",
+      "uiIncrease": "Increase",
+      "uiAppearance": "Appearance",
+      "uiTheme": "Theme",
+      "uiNative": "Native",
+      "uiMatchGeminiTheme": "Match Gemini theme",
+      "uiProGlow": "Pro glow",
+      "uiFrostedGlassInLightAnd": "Frosted glass in light and dark",
+      "uiAvatarFrame": "Avatar frame",
+      "uiFourColors": "Four colors",
+      "uiListStyle": "List style",
+      "uiPills": "Pills",
+      "uiRings": "Rings",
+      "uiAlwaysShowWeeklyReset": "Always show weekly reset",
+      "uiShowBothCountdownsInEach": "Show both countdowns in each row",
+      "uiHideWeeklyQuota": "Hide weekly quota",
+      "uiHideWeeklyBarAndColumn": "Hide weekly bar and column. Keep tracking and exports.",
+      "uiDetailsOnHover": "Details on hover",
+      "uiShowResetTimesAndPerturn": "Show reset times and per-turn estimates",
+      "uiChartAndLayout": "Chart and layout",
+      "uiRestoreDefaults": "Restore defaults",
+      "uiResetChartAndLayout": "Reset chart and layout",
+      "uiBarAnimation": "Bar animation",
+      "uiAnimationStyle": "Animation style",
+      "uiNormal": "Normal",
+      "uiGrayTrailPausesThenShrinks": "Gray trail pauses then shrinks",
+      "uiHealthBar": "Health bar",
+      "uiRedTrailPausesThenShrinks": "Red trail pauses then shrinks",
+      "uiPreviewDecreasingBalance": "Preview decreasing balance",
+      "uiPreviewRisingUsage": "Preview rising usage",
+      "uiPreview": "Preview",
+      "uiInputAndProEffects": "Input and Pro effects",
+      "uiSwitchToProGlowTo": "Switch to Pro glow to apply.",
+      "uiProInputStyle": "Pro input style",
+      "uiMatchGlassAndLowerGlow": "Match glass and lower glow to the theme",
+      "uiVoiceEffects": "Voice effects",
+      "uiProRecordingWaves": "Pro recording waves",
+      "uiReplaceTheWaveformWithBlue": "Replace the waveform with blue and violet waves",
+      "uiPreviewWavesFor35S": "Preview waves for 3.5 s in the input",
+      "uiPreviewGlow": "Preview glow",
+      "uiDisplayAndInteraction": "Display and interaction",
+      "uiSendWithCtrlEnter": "Send with Ctrl+Enter",
+      "uiEnterAddsALineCtrlEnter": "Enter adds a line, Ctrl+Enter sends",
+      "uiNotifications": "Notifications",
+      "uiBackgroundReplyAlert": "Background reply alert",
+      "uiWhenAwayClickTheAlert": "When away, click the alert to return",
+      "uiTestNotification": "Test notification",
+      "uiTestSystemNotificationsNow": "Test system notifications now",
+      "uiTestingNotifications": "Testing notifications…",
+      "uiClickToReturnToThis": "Click to return to this tab",
+      "uiModelAndReasoningLock": "Model and reasoning lock",
+      "uiDragAccountsToReorderPriority": "Drag accounts to reorder priority.",
+      "uiAccountIndexEg4": "Account index (e.g. 4)",
+      "uiNewAccountIndex": "New account index",
+      "uiAdd": "Add",
+      "uiEnterAValidIndexEg": "Enter a valid index (e.g. 4).",
+      "uiAccountAlreadyListed": "Account already listed.",
+      "uiCurrentAccount": "Current account",
+      "uiPath": "Path",
+      "uiChartColor": "Chart color",
+      "uiSetChartAndHistoryMarker": "Set chart and history marker colors",
+      "uiChooseColor": "Choose color",
+      "uiViewQuota": "View quota",
+      "uiRemove": "Remove",
+      "uiRefreshingAccounts": "Refreshing accounts…",
+      "uiSomeAccountsAreOutOf": "Some accounts are out of date",
+      "uiSomeUpdatesFailedTryLater": "Some updates failed. Try later.",
+      "uiClose": "Close",
+      "uiCustomModel": "Custom model",
+      "uiNoListTypeManually": "No list. Type manually.",
+      "uiLevelsFound": "Levels found",
+      "uiPageModels": "Page models",
+      "uiScanStopped": "Scan stopped",
+      "uiNoMenuTypeManually": "No menu. Type manually.",
+      "uiNoAvailableModels": "No available models",
+      "uiModelsFound": "Models found",
+      "uiScanIncompleteTypeManually": "Scan incomplete. Type manually.",
+      "uiEitherPresetIsValid": "Either preset is valid",
+      "uiRecordShortcut": "Record shortcut",
+      "uiShortcutAlreadyUsedPickAnother": "Shortcut already used. Pick another.",
+      "uiCancelRecording": "Cancel recording",
+      "uiPressKeysEscCancels": "Press keys · Esc cancels",
+      "uiKey": "Key",
+      "uiCheckAndSwitchTwoPresets": "Check and switch two presets",
+      "uiStarsForHighReasoning": "Stars for high reasoning",
+      "uiTurningOffKeepsPurpleAnd": "Turning off keeps purple and leaves bars unchanged",
+      "uiShortcut": "Shortcut",
+      "uiLeaveBlankForOneModel": "Leave blank for one model",
+      "uiModelName": "Model name",
+      "uiRescan": "Rescan",
+      "uiModel": "Model",
+      "uiReasoningLevel": "Reasoning level",
+      "uiUnlocked": "Unlocked",
+      "uiUseCurrent": "Use current",
+      "uiTestNow": "Test now",
+      "uiClear": "Clear",
+      "uiCannotLock": "Cannot lock",
+      "uiSet": "Set",
+      "uiNotSet": "Not set",
+      "uiChooseASpecificModelAuto": "Choose a specific model. Auto cannot be locked.",
+      "uiReadingModelMenu": "Reading model menu…",
+      "uiCaptured": "Captured",
+      "uiSetAModelFirst": "Set a model first",
+      "uiTestingSwitch": "Testing switch…",
+      "uiTestPassed": "Test passed",
+      "uiTestIncomplete": "Test incomplete",
+      "uiUnknownCause": "Unknown cause",
+      "uiCleared": "Cleared",
+      "uiModelButtonMissing": "Model button missing",
+      "uiModelButtonUnavailable": "Model button unavailable",
+      "uiCancelledOrUserTookOver": "Cancelled or user took over",
+      "uiModelMenuDidNotOpen": "Model menu did not open",
+      "uiModelMissing": "Model missing",
+      "uiModelNotAppliedYet": "Model not applied yet",
+      "uiModelSwitchPending": "Model switch pending",
+      "uiCannotReopenModelMenu": "Cannot reopen model menu",
+      "uiReasoningMenuMissing": "Reasoning menu missing",
+      "uiCannotOpenReasoningSubmenu": "Cannot open reasoning submenu",
+      "uiLevelMissing": "Level missing",
+      "uiLevelNotAppliedYet": "Level not applied yet",
+      "uiSwitchStopped": "Switch stopped",
+      "uiToolUnavailable": "Tool unavailable",
+      "uiWrongAccountCheckTheCurrent": "Wrong account. Check the current account.",
+      "uiSwitchIncomplete": "Switch incomplete",
+      "uiScanningTestLater": "Scanning. Test later.",
+      "uiHighReasoning": "High reasoning",
+      "uiMainModel": "Main model",
+      "uiPreset": "Preset",
+      "uiChatInputMissing": "Chat input missing",
+      "uiSwitchManuallyOrWait": "Switch manually or wait",
+      "uiChatUnavailableOrUserTook": "Chat unavailable or user took over",
+      "uiPageChangedSwitchInterrupted": "Page changed. Switch interrupted.",
+      "uiModelOutsidePresets": "Model outside presets",
+      "uiSwitchWith": "Switch with",
+      "uiExtensionAlertFailed": "Extension alert failed",
+      "uiSentViaExtension": "Sent via extension",
+      "uiUnknownError": "Unknown error",
+      "uiExtensionAlertsUnavailable": "Extension alerts unavailable",
+      "uiNotificationFailed": "Notification failed",
+      "uiBrowserNotificationsUnsupported": "Browser notifications unsupported",
+      "uiSentViaBrowser": "Sent via browser",
+      "uiBrowserError": "Browser error",
+      "uiBlockedByBrowser": "Blocked by browser",
+      "uiClickTestNotificationToGrant": "Click Test notification to grant permission",
+      "uiGeminiReplyReady": "Gemini reply ready",
+      "uiClickToView": "Click to view",
+      "uiFinishRecordingBeforePreviewing": "Finish recording before previewing",
+      "uiNoVisibleWaveformOrEditor": "No visible waveform or editor",
+      "uiLanguage": "Language",
+      "uiAutoPageOrSystem": "Auto (page or system)",
+      "sampleAction": "Preview",
+      "sampleTitle": "Sample",
+      "sampleExit": "Exit preview",
+      "sampleBase": "Base",
+      "sampleReset": "Reset"
     },
-    es: {
-      session: 'Sesión',
-      weekly: 'Semanal',
-      usedSuffix: 'usado',
-      usedWord: 'Usado',
-      remainingWord: 'Restante',
-      usedBasis: 'Usado',
-      remainingBasis: 'Restante',
-      seen: 'visto',
-      refreshTitle: 'Actualizar ahora',
-      loading: 'Cargando límites de uso…',
-      updatedNow: 'Actualizado justo ahora',
-      resetsAt: 'Se restablece a las {time}',
-      resetsOn: 'Se restablece el {day} a las {time}',
-      glowColor: 'Color de brillo',
-      glowBlue: 'Azul',
-      glowRed: 'Rojo',
-      glowYellow: 'Amarillo',
-      glowGreen: 'Verde',
-      inputBlur: 'Desenfoque',
-      inputFeather: 'Difuminado',
-      tabAppearance: 'Apariencia',
-      tabGlowInput: 'Brillo y campo',
-      tabFeatures: 'Funciones',
-      tabAccounts: 'Cuentas',
-      displayModeTitle: 'Modo de cuota',
-      cleanLinksTitle: 'Enlaces directos',
-      cleanLinksDesc: 'Quitar redirecciones de enlaces externos',
+    "es": {
+      "session": "Sesión",
+      "weekly": "Semanal",
+      "usedSuffix": "usado",
+      "usedWord": "Usado",
+      "remainingWord": "Restante",
+      "usedBasis": "Usado",
+      "remainingBasis": "Restante",
+      "seen": "visto",
+      "refreshTitle": "Actualizar ahora",
+      "loading": "Cargando límites de uso…",
+      "updatedNow": "Actualizado justo ahora",
+      "resetsAt": "Se restablece a las {time}",
+      "resetsOn": "Se restablece el {day} a las {time}",
+      "glowColor": "Color de brillo",
+      "glowBlue": "Azul",
+      "glowRed": "Rojo",
+      "glowYellow": "Amarillo",
+      "glowGreen": "Verde",
+      "inputBlur": "Desenfoque",
+      "inputFeather": "Difuminado",
+      "tabAppearance": "Apariencia",
+      "tabGlowInput": "Brillo y campo",
+      "tabFeatures": "Funciones",
+      "tabAccounts": "Cuentas",
+      "displayModeTitle": "Modo de cuota",
+      "cleanLinksTitle": "Enlaces directos",
+      "cleanLinksDesc": "Quitar redirecciones de enlaces externos",
+      "uiBarSpeed": "Velocidad de barra",
+      "uiTrailDelay": "Pausa del rastro",
+      "uiTrailFade": "Duración del fundido",
+      "uiDigitSpeed": "Velocidad de cifras",
+      "uiHintDuration": "Duración del aviso",
+      "uiSingleFillOpacity": "Opacidad individual",
+      "uiGroupFillOpacity": "Opacidad conjunta",
+      "uiFillDepth": "Profundidad",
+      "uiSaturation": "Saturación",
+      "uiLineButtonInset": "Margen del botón de línea",
+      "uiHigh": "Alto",
+      "uiMedium": "Medio",
+      "uiLow": "Bajo",
+      "uiPurple": "Morado",
+      "uiCyan": "Cian",
+      "uiOrange": "Naranja",
+      "uiGray": "Gris",
+      "uiRecordedUsage": "Consumo acumulado",
+      "uiUpTo500RecordsPer": "500 registros por cuenta en 30 días. Si sube una o ambas barras, cuenta un turno.",
+      "uiAccount": "Cuenta",
+      "ui5H": "5 h",
+      "uiTurns": "Turnos",
+      "uiThisAccount": "Esta cuenta",
+      "uiTotal": "Total",
+      "ui5HSession": "Sesión de 5 h",
+      "uiWeeklyQuota": "Cuota semanal",
+      "uiHistory": "Historial",
+      "uiHistoryStartsWithTheNext": "El historial comienza con la próxima lectura válida.",
+      "uiLast": "Últimas",
+      "uiTimeRange": "Intervalo",
+      "ui5HCycle": "Ciclo de 5 h",
+      "uiToday": "Hoy",
+      "uiAll": "Todo",
+      "uiChartType": "Tipo de gráfico",
+      "uiLine": "Línea",
+      "uiBars": "Barras",
+      "uiPrevious5HCycle": "Ciclo anterior de 5 h",
+      "uiNext5HCycle": "Ciclo siguiente de 5 h",
+      "uiRestore": "Restaurar",
+      "uiEnlarge": "Ampliar",
+      "uiTurn0": "Turno {0}",
+      "uiScrollToAdjust": "Ajusta con la rueda",
+      "uiShowMore": "Ver más",
+      "uiCollapse": "Contraer",
+      "uiNoDataZoomOrChange": "Sin datos. Amplía o cambia el intervalo.",
+      "uiExport": "Exportar",
+      "uiClearAll": "Borrar todo",
+      "uiClearAccount": "Borrar cuenta actual",
+      "uiPermanentlyDeleteHistoryFor0": "¿Eliminar para siempre el historial de {0}?",
+      "uiMultiple": "Varias",
+      "uiSingle": "Una",
+      "uiViewHistory": "Ver historial",
+      "uiShowAccountDetails": "Ver detalles de cuentas",
+      "uiCheckGeminiRetryIn0": "Verifica Gemini. Reintenta en ~{0} min por el límite o verificación.",
+      "uiRequestFailed": "Error de solicitud",
+      "uiWrongAccountPathCheckSignin": "Ruta incorrecta. Revisa la sesión.",
+      "uiNoValidQuota": "Cuota no válida",
+      "uiNoChangeInTwoChecks": "Sin cambios en dos lecturas tras la respuesta",
+      "uiQuotaRequestTimedOut": "Tiempo agotado",
+      "uiNetworkOrParsingError": "Error de red o lectura",
+      "uiQuotaRequestIncomplete": "Solicitud incompleta",
+      "ui0TurnsLeft": "Quedan ~{0} turnos",
+      "uiTooFewSamplesUsingWindow": "Pocas muestras, media del período",
+      "ui0turn12Samples": "~{0}%/turno · {1} ({2} muestras)",
+      "uiRefresh": "Actualizar",
+      "uiRefreshVisibleAccounts": "Actualizar cuentas visibles",
+      "uiRefreshed": "Actualizado",
+      "uiSettings": "Ajustes",
+      "uiAccountsLimits": "Cuentas y límites",
+      "uiRemainingShowUsed": "Restante · ver uso",
+      "uiUsedShowRemaining": "Uso · ver restante",
+      "uiBackToAccounts": "Volver a cuentas",
+      "uiAwaitingQuota": "Esperando cuota",
+      "uiUntilReset": "para reinicio",
+      "uiLimitReached": "Límite alcanzado",
+      "uiundefinedRefreshDue": "↻ Actualizar",
+      "uiUntilAvailable": "para recuperar",
+      "uiLowQuota": "Cuota baja",
+      "uiNoReading": "Sin lectura",
+      "uiReset": "Reinicio",
+      "uiCurrent": "Actual",
+      "uiInUse": "En uso",
+      "ui5HLimit": "Límite 5 h",
+      "uiWeeklyLimit": "Límite semanal",
+      "uiTimeUnknown": "Hora desconocida",
+      "uiNotSynced": "Sin sincronizar",
+      "uiNeed2Increases": "Faltan ≥2 aumentos",
+      "uiSessionReset": "Reinicio de sesión",
+      "uiWeeklyReset": "Reinicio semanal",
+      "uiLastSync": "Última sincronización",
+      "uiPerTurn": "Por turno",
+      "uiAllAccountsHiddenEnableThem": "Cuentas ocultas. Actívalas en Ajustes.",
+      "uiSortAccounts": "Ordenar cuentas",
+      "uiSmart": "Auto",
+      "uiEarliestResetFirstWith10": "Primero el reinicio más próximo con ≥10% restante",
+      "uiManual": "Manual",
+      "uiUseDragOrderFromAccounts": "Usar el orden de Cuentas",
+      "uiPriority": "Prioridad",
+      "uiAccounts": "Cuentas",
+      "uiSettingsSections": "Secciones",
+      "uiDecrease": "Reducir",
+      "uiIncrease": "Aumentar",
+      "uiAppearance": "Apariencia",
+      "uiTheme": "Tema",
+      "uiNative": "Nativo",
+      "uiMatchGeminiTheme": "Seguir el tema de Gemini",
+      "uiProGlow": "Brillo Pro",
+      "uiFrostedGlassInLightAnd": "Vidrio esmerilado claro y oscuro",
+      "uiAvatarFrame": "Marco de avatar",
+      "uiFourColors": "Cuatro colores",
+      "uiListStyle": "Estilo de lista",
+      "uiPills": "Cápsulas",
+      "uiRings": "Anillos",
+      "uiAlwaysShowWeeklyReset": "Mostrar siempre el reinicio semanal",
+      "uiShowBothCountdownsInEach": "Ambas cuentas atrás en cada fila",
+      "uiHideWeeklyQuota": "Ocultar cuota semanal",
+      "uiHideWeeklyBarAndColumn": "Oculta barra y columna. Conserva registro y exportación.",
+      "uiDetailsOnHover": "Detalles al pasar el cursor",
+      "uiShowResetTimesAndPerturn": "Ver reinicios y estimaciones por turno",
+      "uiChartAndLayout": "Gráfico y diseño",
+      "uiRestoreDefaults": "Restablecer",
+      "uiResetChartAndLayout": "Restablecer gráfico y diseño",
+      "uiBarAnimation": "Animación de barra",
+      "uiAnimationStyle": "Estilo de animación",
+      "uiNormal": "Normal",
+      "uiGrayTrailPausesThenShrinks": "Rastro gris con pausa y reducción",
+      "uiHealthBar": "Barra de vida",
+      "uiRedTrailPausesThenShrinks": "Rastro rojo con pausa y reducción",
+      "uiPreviewDecreasingBalance": "Probar descenso del saldo",
+      "uiPreviewRisingUsage": "Probar aumento del uso",
+      "uiPreview": "Probar",
+      "uiInputAndProEffects": "Entrada y efectos Pro",
+      "uiSwitchToProGlowTo": "Activa Brillo Pro para aplicar.",
+      "uiProInputStyle": "Entrada Pro",
+      "uiMatchGlassAndLowerGlow": "Ajustar vidrio y brillo inferior al tema",
+      "uiVoiceEffects": "Efectos de voz",
+      "uiProRecordingWaves": "Ondas de grabación Pro",
+      "uiReplaceTheWaveformWithBlue": "Sustituir la onda por ondas azules y violetas",
+      "uiPreviewWavesFor35S": "Probar ondas 3,5 s en la entrada",
+      "uiPreviewGlow": "Probar brillo",
+      "uiDisplayAndInteraction": "Vista e interacción",
+      "uiSendWithCtrlEnter": "Enviar con Ctrl+Enter",
+      "uiEnterAddsALineCtrlEnter": "Enter crea una línea, Ctrl+Enter envía",
+      "uiNotifications": "Notificaciones",
+      "uiBackgroundReplyAlert": "Aviso de respuesta en segundo plano",
+      "uiWhenAwayClickTheAlert": "Si sales, pulsa el aviso para volver",
+      "uiTestNotification": "Probar aviso",
+      "uiTestSystemNotificationsNow": "Probar avisos del sistema",
+      "uiTestingNotifications": "Probando avisos…",
+      "uiClickToReturnToThis": "Pulsa para volver a la pestaña",
+      "uiModelAndReasoningLock": "Fijar modelo y razonamiento",
+      "uiDragAccountsToReorderPriority": "Arrastra cuentas para ordenar la prioridad.",
+      "uiAccountIndexEg4": "Índice de cuenta (ej. 4)",
+      "uiNewAccountIndex": "Nuevo índice",
+      "uiAdd": "Añadir",
+      "uiEnterAValidIndexEg": "Índice válido requerido (ej. 4).",
+      "uiAccountAlreadyListed": "Cuenta ya incluida.",
+      "uiCurrentAccount": "Cuenta actual",
+      "uiPath": "Ruta",
+      "uiChartColor": "Color del gráfico",
+      "uiSetChartAndHistoryMarker": "Color de gráfico y puntos del historial",
+      "uiChooseColor": "Elegir color",
+      "uiViewQuota": "Ver cuota",
+      "uiRemove": "Quitar",
+      "uiRefreshingAccounts": "Actualizando cuentas…",
+      "uiSomeAccountsAreOutOf": "Algunas cuentas sin actualizar",
+      "uiSomeUpdatesFailedTryLater": "Fallaron algunas. Reintenta más tarde.",
+      "uiClose": "Cerrar",
+      "uiCustomModel": "Modelo personalizado",
+      "uiNoListTypeManually": "Sin lista. Escribe el nombre.",
+      "uiLevelsFound": "Niveles detectados",
+      "uiPageModels": "Modelos de la página",
+      "uiScanStopped": "Búsqueda detenida",
+      "uiNoMenuTypeManually": "Sin menú. Escribe el nombre.",
+      "uiNoAvailableModels": "Sin modelos disponibles",
+      "uiModelsFound": "Modelos detectados",
+      "uiScanIncompleteTypeManually": "Búsqueda incompleta. Entrada manual.",
+      "uiEitherPresetIsValid": "Ambos ajustes son válidos",
+      "uiRecordShortcut": "Grabar atajo",
+      "uiShortcutAlreadyUsedPickAnother": "Atajo en uso. Elige otro.",
+      "uiCancelRecording": "Cancelar grabación",
+      "uiPressKeysEscCancels": "Pulsa teclas · Esc cancela",
+      "uiKey": "Tecla",
+      "uiCheckAndSwitchTwoPresets": "Verificar y alternar dos ajustes",
+      "uiStarsForHighReasoning": "Estrellas para razonamiento alto",
+      "uiTurningOffKeepsPurpleAnd": "Al desactivar se conserva el violeta y las barras no cambian",
+      "uiShortcut": "Atajo",
+      "uiLeaveBlankForOneModel": "Deja vacío para un modelo",
+      "uiModelName": "Nombre del modelo",
+      "uiRescan": "Volver a buscar",
+      "uiModel": "Modelo",
+      "uiReasoningLevel": "Nivel de razonamiento",
+      "uiUnlocked": "Libre",
+      "uiUseCurrent": "Usar actual",
+      "uiTestNow": "Probar",
+      "uiClear": "Borrar",
+      "uiCannotLock": "No se puede fijar",
+      "uiSet": "Definido",
+      "uiNotSet": "Sin configurar",
+      "uiChooseASpecificModelAuto": "Elige un modelo concreto. Auto no se puede fijar.",
+      "uiReadingModelMenu": "Leyendo menú…",
+      "uiCaptured": "Capturado",
+      "uiSetAModelFirst": "Configura un modelo primero",
+      "uiTestingSwitch": "Probando cambio…",
+      "uiTestPassed": "Prueba correcta",
+      "uiTestIncomplete": "Prueba incompleta",
+      "uiUnknownCause": "Causa desconocida",
+      "uiCleared": "Borrado",
+      "uiModelButtonMissing": "Falta el botón de modelo",
+      "uiModelButtonUnavailable": "Botón de modelo no disponible",
+      "uiCancelledOrUserTookOver": "Cancelado o intervención del usuario",
+      "uiModelMenuDidNotOpen": "No se abrió el menú de modelos",
+      "uiModelMissing": "Falta el modelo",
+      "uiModelNotAppliedYet": "Modelo aún sin aplicar",
+      "uiModelSwitchPending": "Cambio en curso",
+      "uiCannotReopenModelMenu": "No se puede reabrir el menú",
+      "uiReasoningMenuMissing": "Falta el menú de razonamiento",
+      "uiCannotOpenReasoningSubmenu": "No se abre el submenú de razonamiento",
+      "uiLevelMissing": "Falta nivel",
+      "uiLevelNotAppliedYet": "Nivel aún sin aplicar",
+      "uiSwitchStopped": "Cambio detenido",
+      "uiToolUnavailable": "Herramienta no disponible",
+      "uiWrongAccountCheckTheCurrent": "Cuenta incorrecta. Verifica la activa.",
+      "uiSwitchIncomplete": "Cambio incompleto",
+      "uiScanningTestLater": "Buscando. Prueba después.",
+      "uiHighReasoning": "Razonamiento alto",
+      "uiMainModel": "Modelo principal",
+      "uiPreset": "Ajuste",
+      "uiChatInputMissing": "Falta la entrada del chat",
+      "uiSwitchManuallyOrWait": "Cambia manualmente o espera",
+      "uiChatUnavailableOrUserTook": "Chat no disponible o intervención manual",
+      "uiPageChangedSwitchInterrupted": "La página cambió. Cambio interrumpido.",
+      "uiModelOutsidePresets": "Modelo fuera de ajustes",
+      "uiSwitchWith": "Cambiar con",
+      "uiExtensionAlertFailed": "Falló el aviso de extensión",
+      "uiSentViaExtension": "Enviado por extensión",
+      "uiUnknownError": "Error desconocido",
+      "uiExtensionAlertsUnavailable": "Avisos de extensión no disponibles",
+      "uiNotificationFailed": "Error de notificación",
+      "uiBrowserNotificationsUnsupported": "Navegador sin notificaciones",
+      "uiSentViaBrowser": "Enviado por el navegador",
+      "uiBrowserError": "Error del navegador",
+      "uiBlockedByBrowser": "Bloqueado por el navegador",
+      "uiClickTestNotificationToGrant": "Pulsa Probar aviso para autorizar",
+      "uiGeminiReplyReady": "Respuesta de Gemini lista",
+      "uiClickToView": "Pulsa para ver",
+      "uiFinishRecordingBeforePreviewing": "Finaliza la grabación primero",
+      "uiNoVisibleWaveformOrEditor": "No se ve la onda ni el editor",
+      "uiLanguage": "Idioma",
+      "uiAutoPageOrSystem": "Auto (página o sistema)",
+      "sampleAction": "Ejemplo",
+      "sampleTitle": "Ejemplo",
+      "sampleExit": "Volver",
+      "sampleBase": "Inicio",
+      "sampleReset": "Reinicio"
     },
-    ja: {
-      session: 'セッション',
-      weekly: '週間',
-      usedSuffix: '使用済み',
-      usedWord: '使用済み',
-      remainingWord: '残り',
-      usedBasis: '使用済み',
-      remainingBasis: '残り',
-      seen: '確認',
-      refreshTitle: '今すぐ更新',
-      loading: '使用量の上限を読み込み中…',
-      updatedNow: 'たった今更新',
-      resetsAt: 'リセット時刻：{time}',
-      resetsOn: 'リセット：{day} {time}',
-      glowColor: '光彩カラー',
-      glowBlue: '青',
-      glowRed: '赤',
-      glowYellow: '黄',
-      glowGreen: '緑',
-      inputBlur: '入力欄ぼかし',
-      inputFeather: '光彩フェザー',
-      tabAppearance: '外観',
-      tabGlowInput: '光彩と入力欄',
-      tabFeatures: '機能',
-      tabAccounts: 'アカウント',
-      displayModeTitle: '表示基準',
-      cleanLinksTitle: '直接リンク',
-      cleanLinksDesc: '外部リンクの中継URLを解除して直接開く',
+    "ja": {
+      "session": "セッション",
+      "weekly": "週間",
+      "usedSuffix": "使用済み",
+      "usedWord": "使用済み",
+      "remainingWord": "残り",
+      "usedBasis": "使用済み",
+      "remainingBasis": "残り",
+      "seen": "確認",
+      "refreshTitle": "今すぐ更新",
+      "loading": "使用量の上限を読み込み中…",
+      "updatedNow": "たった今更新",
+      "resetsAt": "リセット時刻：{time}",
+      "resetsOn": "リセット：{day} {time}",
+      "glowColor": "光彩カラー",
+      "glowBlue": "青",
+      "glowRed": "赤",
+      "glowYellow": "黄",
+      "glowGreen": "緑",
+      "inputBlur": "入力欄ぼかし",
+      "inputFeather": "光彩フェザー",
+      "tabAppearance": "外観",
+      "tabGlowInput": "光彩と入力欄",
+      "tabFeatures": "機能",
+      "tabAccounts": "アカウント",
+      "displayModeTitle": "表示基準",
+      "cleanLinksTitle": "直接リンク",
+      "cleanLinksDesc": "外部リンクの中継URLを解除して直接開く",
+      "uiBarSpeed": "バー速度",
+      "uiTrailDelay": "残像の保持",
+      "uiTrailFade": "残像の減衰",
+      "uiDigitSpeed": "数字の速度",
+      "uiHintDuration": "ヒント表示時間",
+      "uiSingleFillOpacity": "単独の不透明度",
+      "uiGroupFillOpacity": "複数の不透明度",
+      "uiFillDepth": "塗りの深さ",
+      "uiSaturation": "彩度",
+      "uiLineButtonInset": "折れ線ボタンの余白",
+      "uiHigh": "高",
+      "uiMedium": "中",
+      "uiLow": "低",
+      "uiPurple": "紫",
+      "uiCyan": "シアン",
+      "uiOrange": "オレンジ",
+      "uiGray": "グレー",
+      "uiRecordedUsage": "記録期間の合計",
+      "uiUpTo500RecordsPer": "30日間に各アカウント最大500件。両方同時に増えても1回と数えます。",
+      "uiAccount": "アカウント",
+      "ui5H": "5時間",
+      "uiTurns": "回数",
+      "uiThisAccount": "このアカウント",
+      "uiTotal": "合計",
+      "ui5HSession": "5時間枠",
+      "uiWeeklyQuota": "週間上限",
+      "uiHistory": "履歴",
+      "uiHistoryStartsWithTheNext": "次の取得から記録します。",
+      "uiLast": "直近",
+      "uiTimeRange": "表示期間",
+      "ui5HCycle": "5時間周期",
+      "uiToday": "今日",
+      "uiAll": "すべて",
+      "uiChartType": "グラフの種類",
+      "uiLine": "折れ線",
+      "uiBars": "棒",
+      "uiPrevious5HCycle": "前の5時間枠",
+      "uiNext5HCycle": "次の5時間枠",
+      "uiRestore": "元に戻す",
+      "uiEnlarge": "拡大",
+      "uiTurn0": "第{0}回",
+      "uiScrollToAdjust": "ホイールで調整",
+      "uiShowMore": "もっと見る",
+      "uiCollapse": "折りたたむ",
+      "uiNoDataZoomOrChange": "記録なし。拡大または期間を変更してください。",
+      "uiExport": "エクスポート",
+      "uiClearAll": "すべて削除",
+      "uiClearAccount": "この履歴を削除",
+      "uiPermanentlyDeleteHistoryFor0": "{0} の履歴を完全に削除しますか？",
+      "uiMultiple": "複数",
+      "uiSingle": "単独",
+      "uiViewHistory": "履歴を表示",
+      "uiShowAccountDetails": "アカウント詳細を表示",
+      "uiCheckGeminiRetryIn0": "認証または制限中。Gemini を確認し約{0}分後に再試行。",
+      "uiRequestFailed": "要求失敗",
+      "uiWrongAccountPathCheckSignin": "アカウントのパスが違います。ログインを確認。",
+      "uiNoValidQuota": "有効な上限なし",
+      "uiNoChangeInTwoChecks": "応答後2回変化なし",
+      "uiQuotaRequestTimedOut": "取得タイムアウト",
+      "uiNetworkOrParsingError": "通信または解析エラー",
+      "uiQuotaRequestIncomplete": "取得未完了",
+      "ui0TurnsLeft": "残り約{0}回",
+      "uiTooFewSamplesUsingWindow": "標本不足のため期間平均",
+      "ui0turn12Samples": "約{0}%/回 · {1}（{2}件）",
+      "uiRefresh": "更新",
+      "uiRefreshVisibleAccounts": "表示中の全アカウントを更新",
+      "uiRefreshed": "更新済み",
+      "uiSettings": "管理と設定",
+      "uiAccountsLimits": "アカウントと上限",
+      "uiRemainingShowUsed": "残量表示・使用量に切替",
+      "uiUsedShowRemaining": "使用量表示・残量に切替",
+      "uiBackToAccounts": "一覧に戻る",
+      "uiAwaitingQuota": "取得待ち",
+      "uiUntilReset": "でリセット",
+      "uiLimitReached": "上限到達",
+      "uiundefinedRefreshDue": "↻ 更新可能",
+      "uiUntilAvailable": "で回復",
+      "uiLowQuota": "残量わずか",
+      "uiNoReading": "未取得",
+      "uiReset": "リセット",
+      "uiCurrent": "現在",
+      "uiInUse": "使用中",
+      "ui5HLimit": "5時間上限",
+      "uiWeeklyLimit": "週間上限到達",
+      "uiTimeUnknown": "時刻不明",
+      "uiNotSynced": "未同期",
+      "uiNeed2Increases": "増加2回以上が必要",
+      "uiSessionReset": "セッション更新",
+      "uiWeeklyReset": "週間リセット",
+      "uiLastSync": "前回の同期",
+      "uiPerTurn": "1回あたり",
+      "uiAllAccountsHiddenEnableThem": "全件非表示です。設定で有効にしてください。",
+      "uiSortAccounts": "並べ替え",
+      "uiSmart": "自動",
+      "uiEarliestResetFirstWith10": "残量10%以上でリセットが早い順、他は末尾",
+      "uiManual": "手動",
+      "uiUseDragOrderFromAccounts": "管理画面の並び順",
+      "uiPriority": "優先度",
+      "uiAccounts": "アカウント管理",
+      "uiSettingsSections": "設定項目",
+      "uiDecrease": "減らす",
+      "uiIncrease": "増やす",
+      "uiAppearance": "外観と表示",
+      "uiTheme": "テーマ",
+      "uiNative": "標準",
+      "uiMatchGeminiTheme": "Gemini の配色に従う",
+      "uiProGlow": "Pro 発光",
+      "uiFrostedGlassInLightAnd": "明暗連動のすりガラス",
+      "uiAvatarFrame": "アイコン枠",
+      "uiFourColors": "4色",
+      "uiListStyle": "リスト表示",
+      "uiPills": "カプセル",
+      "uiRings": "リング",
+      "uiAlwaysShowWeeklyReset": "週間リセットを常時表示",
+      "uiShowBothCountdownsInEach": "各行に両方の残り時間を表示",
+      "uiHideWeeklyQuota": "週間枠を隠す",
+      "uiHideWeeklyBarAndColumn": "バーと列を非表示。集計と出力は継続。",
+      "uiDetailsOnHover": "ホバーで詳細表示",
+      "uiShowResetTimesAndPerturn": "リセット時刻と1回の推定値を表示",
+      "uiChartAndLayout": "グラフと配置",
+      "uiRestoreDefaults": "初期値に戻す",
+      "uiResetChartAndLayout": "グラフと配置を初期化",
+      "uiBarAnimation": "バーの動き",
+      "uiAnimationStyle": "アニメーション",
+      "uiNormal": "標準",
+      "uiGrayTrailPausesThenShrinks": "灰色の残像が止まり縮む",
+      "uiHealthBar": "HPバー",
+      "uiRedTrailPausesThenShrinks": "薄赤の残像が止まり縮む",
+      "uiPreviewDecreasingBalance": "残量減少を試す",
+      "uiPreviewRisingUsage": "使用量増加を試す",
+      "uiPreview": "プレビュー",
+      "uiInputAndProEffects": "入力とPro効果",
+      "uiSwitchToProGlowTo": "Pro 発光に切り替えると有効です。",
+      "uiProInputStyle": "入力欄にProを適用",
+      "uiMatchGlassAndLowerGlow": "ガラスと下部の光をテーマに合わせる",
+      "uiVoiceEffects": "音声入力の光",
+      "uiProRecordingWaves": "録音時のPro波形",
+      "uiReplaceTheWaveformWithBlue": "青紫の光波で標準波形を置換",
+      "uiPreviewWavesFor35S": "入力欄で3.5秒試す",
+      "uiPreviewGlow": "光を試す",
+      "uiDisplayAndInteraction": "表示と操作",
+      "uiSendWithCtrlEnter": "Ctrl+Enter で送信",
+      "uiEnterAddsALineCtrlEnter": "Enter で改行、Ctrl+Enter で送信",
+      "uiNotifications": "通知",
+      "uiBackgroundReplyAlert": "バックグラウンド応答通知",
+      "uiWhenAwayClickTheAlert": "別の画面でも通知を押して戻る",
+      "uiTestNotification": "通知テスト",
+      "uiTestSystemNotificationsNow": "システム通知を試す",
+      "uiTestingNotifications": "通知テスト中…",
+      "uiClickToReturnToThis": "クリックでこのタブに戻る",
+      "uiModelAndReasoningLock": "モデルと思考レベルの固定",
+      "uiDragAccountsToReorderPriority": "ドラッグして優先順を変更。",
+      "uiAccountIndexEg4": "アカウント番号（例 4）",
+      "uiNewAccountIndex": "新しい番号",
+      "uiAdd": "追加",
+      "uiEnterAValidIndexEg": "有効な番号を入力（例 4）。",
+      "uiAccountAlreadyListed": "追加済みです。",
+      "uiCurrentAccount": "現在のアカウント",
+      "uiPath": "パス",
+      "uiChartColor": "グラフの色",
+      "uiSetChartAndHistoryMarker": "グラフと履歴の点の色を設定",
+      "uiChooseColor": "色を選択",
+      "uiViewQuota": "上限を表示",
+      "uiRemove": "削除",
+      "uiRefreshingAccounts": "更新中…",
+      "uiSomeAccountsAreOutOf": "一部は未更新",
+      "uiSomeUpdatesFailedTryLater": "一部失敗。後で再試行。",
+      "uiClose": "閉じる",
+      "uiCustomModel": "カスタムモデル",
+      "uiNoListTypeManually": "候補なし。手入力できます。",
+      "uiLevelsFound": "検出レベル",
+      "uiPageModels": "ページのモデル",
+      "uiScanStopped": "スキャン停止",
+      "uiNoMenuTypeManually": "メニューなし。手入力できます。",
+      "uiNoAvailableModels": "モデルなし",
+      "uiModelsFound": "検出モデル数",
+      "uiScanIncompleteTypeManually": "検出未完了。手入力可。",
+      "uiEitherPresetIsValid": "どちらの設定でも可",
+      "uiRecordShortcut": "キーを記録",
+      "uiShortcutAlreadyUsedPickAnother": "使用中です。別のキーを選択。",
+      "uiCancelRecording": "記録を中止",
+      "uiPressKeysEscCancels": "キーを押す · Esc で中止",
+      "uiKey": "キー",
+      "uiCheckAndSwitchTwoPresets": "2つの設定を確認・切替",
+      "uiStarsForHighReasoning": "高思考時の星",
+      "uiTurningOffKeepsPurpleAnd": "オフでも紫とバーは維持",
+      "uiShortcut": "ショートカット",
+      "uiLeaveBlankForOneModel": "1モデルのみなら空欄",
+      "uiModelName": "モデル名",
+      "uiRescan": "再検出",
+      "uiModel": "モデル",
+      "uiReasoningLevel": "思考レベル",
+      "uiUnlocked": "固定なし",
+      "uiUseCurrent": "現在値を取得",
+      "uiTestNow": "テスト",
+      "uiClear": "クリア",
+      "uiCannotLock": "固定不可",
+      "uiSet": "設定済み",
+      "uiNotSet": "未設定",
+      "uiChooseASpecificModelAuto": "自動は固定不可。モデルを選択してください。",
+      "uiReadingModelMenu": "メニュー取得中…",
+      "uiCaptured": "取得済み",
+      "uiSetAModelFirst": "先にモデルを設定",
+      "uiTestingSwitch": "切替テスト中…",
+      "uiTestPassed": "テスト成功",
+      "uiTestIncomplete": "テスト未完了",
+      "uiUnknownCause": "原因不明",
+      "uiCleared": "クリア済み",
+      "uiModelButtonMissing": "モデルボタンなし",
+      "uiModelButtonUnavailable": "モデルボタン無効",
+      "uiCancelledOrUserTookOver": "中止または手動操作",
+      "uiModelMenuDidNotOpen": "モデルメニューを開けません",
+      "uiModelMissing": "モデルがありません",
+      "uiModelNotAppliedYet": "モデル未反映",
+      "uiModelSwitchPending": "モデル切替中",
+      "uiCannotReopenModelMenu": "メニュー再表示失敗",
+      "uiReasoningMenuMissing": "思考メニューなし",
+      "uiCannotOpenReasoningSubmenu": "思考サブメニュー表示失敗",
+      "uiLevelMissing": "レベルなし",
+      "uiLevelNotAppliedYet": "レベル未反映",
+      "uiSwitchStopped": "切替停止",
+      "uiToolUnavailable": "ツール無効",
+      "uiWrongAccountCheckTheCurrent": "アカウントが異なります。確認してください。",
+      "uiSwitchIncomplete": "切替未完了",
+      "uiScanningTestLater": "検出中。後でテスト。",
+      "uiHighReasoning": "高思考",
+      "uiMainModel": "通常モデル",
+      "uiPreset": "プリセット",
+      "uiChatInputMissing": "入力欄なし",
+      "uiSwitchManuallyOrWait": "手動で切替または待機",
+      "uiChatUnavailableOrUserTook": "チャット不可または手動操作",
+      "uiPageChangedSwitchInterrupted": "ページ変更で切替中断",
+      "uiModelOutsidePresets": "設定外のモデル",
+      "uiSwitchWith": "切替キー",
+      "uiExtensionAlertFailed": "拡張機能の通知失敗",
+      "uiSentViaExtension": "拡張機能で送信済み",
+      "uiUnknownError": "不明なエラー",
+      "uiExtensionAlertsUnavailable": "拡張通知非対応",
+      "uiNotificationFailed": "通知失敗",
+      "uiBrowserNotificationsUnsupported": "ブラウザ通知非対応",
+      "uiSentViaBrowser": "ブラウザで送信済み",
+      "uiBrowserError": "ブラウザエラー",
+      "uiBlockedByBrowser": "ブラウザが拒否",
+      "uiClickTestNotificationToGrant": "通知テストで許可してください",
+      "uiGeminiReplyReady": "Gemini の応答完了",
+      "uiClickToView": "クリックで表示",
+      "uiFinishRecordingBeforePreviewing": "録音終了後にお試しください",
+      "uiNoVisibleWaveformOrEditor": "波形または入力欄が見つかりません",
+      "uiLanguage": "言語",
+      "uiAutoPageOrSystem": "自動（ページ・システム）",
+      "sampleAction": "プレビュー",
+      "sampleTitle": "サンプル",
+      "sampleExit": "戻る",
+      "sampleBase": "初期",
+      "sampleReset": "リセット"
     },
-    ko: {
-      session: '세션',
-      weekly: '주간',
-      usedSuffix: '사용',
-      usedWord: '사용',
-      remainingWord: '남음',
-      usedBasis: '사용량',
-      remainingBasis: '남은 양',
-      seen: '확인',
-      refreshTitle: '지금 새로고침',
-      loading: '사용량 한도 불러오는 중…',
-      updatedNow: '방금 업데이트됨',
-      resetsAt: '초기화 시간: {time}',
-      resetsOn: '초기화: {day} {time}',
-      glowColor: '글로우 색상',
-      glowBlue: '파랑',
-      glowRed: '빨강',
-      glowYellow: '노랑',
-      glowGreen: '초록',
-      inputBlur: '입력창 블러',
-      inputFeather: '광채 페더',
-      tabAppearance: '외관',
-      tabGlowInput: '광채·입력창',
-      tabFeatures: '기능',
-      tabAccounts: '계정',
-      displayModeTitle: '표시 기준',
-      cleanLinksTitle: '직접 링크',
-      cleanLinksDesc: '외부 링크의 리디렉션 제거',
+    "ko": {
+      "session": "세션",
+      "weekly": "주간",
+      "usedSuffix": "사용",
+      "usedWord": "사용",
+      "remainingWord": "남음",
+      "usedBasis": "사용량",
+      "remainingBasis": "남은 양",
+      "seen": "확인",
+      "refreshTitle": "지금 새로고침",
+      "loading": "사용량 한도 불러오는 중…",
+      "updatedNow": "방금 업데이트됨",
+      "resetsAt": "초기화 시간: {time}",
+      "resetsOn": "초기화: {day} {time}",
+      "glowColor": "글로우 색상",
+      "glowBlue": "파랑",
+      "glowRed": "빨강",
+      "glowYellow": "노랑",
+      "glowGreen": "초록",
+      "inputBlur": "입력창 블러",
+      "inputFeather": "광채 페더",
+      "tabAppearance": "외관",
+      "tabGlowInput": "광채·입력창",
+      "tabFeatures": "기능",
+      "tabAccounts": "계정",
+      "displayModeTitle": "표시 기준",
+      "cleanLinksTitle": "직접 링크",
+      "cleanLinksDesc": "외부 링크의 리디렉션 제거",
+      "uiBarSpeed": "막대 속도",
+      "uiTrailDelay": "잔상 유지",
+      "uiTrailFade": "잔상 소멸",
+      "uiDigitSpeed": "숫자 속도",
+      "uiHintDuration": "도움말 표시 시간",
+      "uiSingleFillOpacity": "단일 불투명도",
+      "uiGroupFillOpacity": "그룹 불투명도",
+      "uiFillDepth": "채우기 깊이",
+      "uiSaturation": "채도",
+      "uiLineButtonInset": "선 버튼 여백",
+      "uiHigh": "높음",
+      "uiMedium": "보통",
+      "uiLow": "낮음",
+      "uiPurple": "보라",
+      "uiCyan": "청록",
+      "uiOrange": "주황",
+      "uiGray": "회색",
+      "uiRecordedUsage": "누적 사용량",
+      "uiUpTo500RecordsPer": "30일간 계정당 최대 500건. 두 수치가 동시에 늘어도 1회로 셉니다.",
+      "uiAccount": "계정",
+      "ui5H": "5시간",
+      "uiTurns": "횟수",
+      "uiThisAccount": "이 계정",
+      "uiTotal": "합계",
+      "ui5HSession": "5시간 세션",
+      "uiWeeklyQuota": "주간 한도",
+      "uiHistory": "기록",
+      "uiHistoryStartsWithTheNext": "다음 조회부터 기록합니다.",
+      "uiLast": "최근",
+      "uiTimeRange": "기간",
+      "ui5HCycle": "5시간 주기",
+      "uiToday": "오늘",
+      "uiAll": "전체",
+      "uiChartType": "차트 유형",
+      "uiLine": "선",
+      "uiBars": "막대",
+      "uiPrevious5HCycle": "이전 5시간 주기",
+      "uiNext5HCycle": "다음 5시간 주기",
+      "uiRestore": "복원",
+      "uiEnlarge": "확대",
+      "uiTurn0": "{0}회",
+      "uiScrollToAdjust": "휠로 조절",
+      "uiShowMore": "더 보기",
+      "uiCollapse": "접기",
+      "uiNoDataZoomOrChange": "기록 없음. 확대하거나 기간을 바꾸세요.",
+      "uiExport": "내보내기",
+      "uiClearAll": "모두 삭제",
+      "uiClearAccount": "이 기록 삭제",
+      "uiPermanentlyDeleteHistoryFor0": "{0} 기록을 영구 삭제할까요?",
+      "uiMultiple": "여러 계정",
+      "uiSingle": "단일",
+      "uiViewHistory": "기록 보기",
+      "uiShowAccountDetails": "계정 세부정보 표시",
+      "uiCheckGeminiRetryIn0": "인증 또는 요청 제한 중. Gemini 확인 후 약 {0}분 뒤 재시도하세요.",
+      "uiRequestFailed": "요청 실패",
+      "uiWrongAccountPathCheckSignin": "계정 경로 오류. 로그인을 확인하세요.",
+      "uiNoValidQuota": "유효한 한도 없음",
+      "uiNoChangeInTwoChecks": "응답 후 두 번 모두 변화 없음",
+      "uiQuotaRequestTimedOut": "조회 시간 초과",
+      "uiNetworkOrParsingError": "네트워크 또는 분석 오류",
+      "uiQuotaRequestIncomplete": "조회 미완료",
+      "ui0TurnsLeft": "약 {0}회 남음",
+      "uiTooFewSamplesUsingWindow": "표본 부족으로 구간 평균 사용",
+      "ui0turn12Samples": "회당 약 {0}% · {1} (표본 {2}개)",
+      "uiRefresh": "새로고침",
+      "uiRefreshVisibleAccounts": "표시된 계정 새로고침",
+      "uiRefreshed": "새로고침 완료",
+      "uiSettings": "관리 및 설정",
+      "uiAccountsLimits": "계정 및 한도",
+      "uiRemainingShowUsed": "남은 양 · 사용량 보기",
+      "uiUsedShowRemaining": "사용량 · 남은 양 보기",
+      "uiBackToAccounts": "목록으로",
+      "uiAwaitingQuota": "한도 대기 중",
+      "uiUntilReset": "후 초기화",
+      "uiLimitReached": "한도 도달",
+      "uiundefinedRefreshDue": "↻ 새로고침 필요",
+      "uiUntilAvailable": "후 복구",
+      "uiLowQuota": "잔여량 부족",
+      "uiNoReading": "측정값 없음",
+      "uiReset": "초기화",
+      "uiCurrent": "현재",
+      "uiInUse": "사용 중",
+      "ui5HLimit": "5시간 한도 도달",
+      "uiWeeklyLimit": "주간 한도 도달",
+      "uiTimeUnknown": "시간 미상",
+      "uiNotSynced": "동기화 전",
+      "uiNeed2Increases": "증가 기록 2회 이상 필요",
+      "uiSessionReset": "세션 초기화",
+      "uiWeeklyReset": "주간 초기화",
+      "uiLastSync": "마지막 동기화",
+      "uiPerTurn": "회당 추정",
+      "uiAllAccountsHiddenEnableThem": "모든 계정이 숨겨졌습니다. 설정에서 켜세요.",
+      "uiSortAccounts": "계정 정렬",
+      "uiSmart": "자동",
+      "uiEarliestResetFirstWith10": "10% 이상 남으면 초기화가 빠른 순, 나머지는 뒤로",
+      "uiManual": "수동",
+      "uiUseDragOrderFromAccounts": "계정에서 끌어 정한 순서",
+      "uiPriority": "우선순위",
+      "uiAccounts": "계정 관리",
+      "uiSettingsSections": "설정 섹션",
+      "uiDecrease": "줄이기",
+      "uiIncrease": "늘리기",
+      "uiAppearance": "모양 및 표시",
+      "uiTheme": "테마",
+      "uiNative": "기본",
+      "uiMatchGeminiTheme": "Gemini 테마 따르기",
+      "uiProGlow": "Pro 광원",
+      "uiFrostedGlassInLightAnd": "밝고 어두운 반투명 유리",
+      "uiAvatarFrame": "프로필 테두리",
+      "uiFourColors": "4색",
+      "uiListStyle": "목록 스타일",
+      "uiPills": "캡슐",
+      "uiRings": "고리",
+      "uiAlwaysShowWeeklyReset": "주간 초기화 항상 표시",
+      "uiShowBothCountdownsInEach": "각 행에 두 타이머 표시",
+      "uiHideWeeklyQuota": "주간 한도 숨기기",
+      "uiHideWeeklyBarAndColumn": "막대와 열만 숨기고 기록과 내보내기는 유지합니다.",
+      "uiDetailsOnHover": "마우스를 올리면 상세 표시",
+      "uiShowResetTimesAndPerturn": "초기화 시간과 회당 추정치 표시",
+      "uiChartAndLayout": "차트 및 레이아웃",
+      "uiRestoreDefaults": "기본값 복원",
+      "uiResetChartAndLayout": "차트 및 레이아웃 초기화",
+      "uiBarAnimation": "막대 애니메이션",
+      "uiAnimationStyle": "동작 스타일",
+      "uiNormal": "일반",
+      "uiGrayTrailPausesThenShrinks": "회색 잔상이 멈췄다 축소됨",
+      "uiHealthBar": "체력 막대",
+      "uiRedTrailPausesThenShrinks": "연한 빨간 잔상이 멈췄다 축소됨",
+      "uiPreviewDecreasingBalance": "잔여량 감소 미리보기",
+      "uiPreviewRisingUsage": "사용량 증가 미리보기",
+      "uiPreview": "미리보기",
+      "uiInputAndProEffects": "입력 및 Pro 효과",
+      "uiSwitchToProGlowTo": "Pro 광원으로 전환하면 적용됩니다.",
+      "uiProInputStyle": "Pro 입력 스타일",
+      "uiMatchGlassAndLowerGlow": "테마에 맞춰 유리와 하단 광원 동기화",
+      "uiVoiceEffects": "음성 효과",
+      "uiProRecordingWaves": "Pro 녹음 파형",
+      "uiReplaceTheWaveformWithBlue": "기본 파형을 청보라 빛 물결로 대체",
+      "uiPreviewWavesFor35S": "입력창에서 3.5초 미리보기",
+      "uiPreviewGlow": "광원 미리보기",
+      "uiDisplayAndInteraction": "표시 및 조작",
+      "uiSendWithCtrlEnter": "Ctrl+Enter로 전송",
+      "uiEnterAddsALineCtrlEnter": "Enter 줄바꿈, Ctrl+Enter 전송",
+      "uiNotifications": "알림",
+      "uiBackgroundReplyAlert": "백그라운드 응답 알림",
+      "uiWhenAwayClickTheAlert": "다른 화면에서 알림을 눌러 돌아오기",
+      "uiTestNotification": "알림 테스트",
+      "uiTestSystemNotificationsNow": "시스템 알림 테스트",
+      "uiTestingNotifications": "알림 테스트 중…",
+      "uiClickToReturnToThis": "클릭하여 이 탭으로 돌아오기",
+      "uiModelAndReasoningLock": "모델 및 추론 수준 고정",
+      "uiDragAccountsToReorderPriority": "계정을 끌어 우선순위를 바꾸세요.",
+      "uiAccountIndexEg4": "계정 번호 (예 4)",
+      "uiNewAccountIndex": "새 계정 번호",
+      "uiAdd": "추가",
+      "uiEnterAValidIndexEg": "올바른 번호를 입력하세요 (예 4).",
+      "uiAccountAlreadyListed": "이미 추가된 계정입니다.",
+      "uiCurrentAccount": "현재 계정",
+      "uiPath": "경로",
+      "uiChartColor": "차트 색상",
+      "uiSetChartAndHistoryMarker": "차트와 기록 점 색상 설정",
+      "uiChooseColor": "색상 선택",
+      "uiViewQuota": "한도 보기",
+      "uiRemove": "삭제",
+      "uiRefreshingAccounts": "계정 새로고침 중…",
+      "uiSomeAccountsAreOutOf": "일부 계정 미갱신",
+      "uiSomeUpdatesFailedTryLater": "일부 실패. 나중에 다시 시도하세요.",
+      "uiClose": "닫기",
+      "uiCustomModel": "사용자 모델",
+      "uiNoListTypeManually": "목록 없음. 직접 입력하세요.",
+      "uiLevelsFound": "감지된 수준",
+      "uiPageModels": "페이지 모델",
+      "uiScanStopped": "검색 중지",
+      "uiNoMenuTypeManually": "메뉴 없음. 직접 입력하세요.",
+      "uiNoAvailableModels": "사용 가능한 모델 없음",
+      "uiModelsFound": "감지된 모델 수",
+      "uiScanIncompleteTypeManually": "검색 미완료. 직접 입력하세요.",
+      "uiEitherPresetIsValid": "두 프리셋 모두 허용",
+      "uiRecordShortcut": "단축키 기록",
+      "uiShortcutAlreadyUsedPickAnother": "이미 사용 중입니다. 다른 키를 고르세요.",
+      "uiCancelRecording": "기록 취소",
+      "uiPressKeysEscCancels": "키 입력 · Esc 취소",
+      "uiKey": "키",
+      "uiCheckAndSwitchTwoPresets": "두 프리셋 확인 및 전환",
+      "uiStarsForHighReasoning": "높은 추론에 별 표시",
+      "uiTurningOffKeepsPurpleAnd": "꺼도 보라색과 막대는 유지",
+      "uiShortcut": "단축키",
+      "uiLeaveBlankForOneModel": "모델 하나만 쓰면 비워두세요",
+      "uiModelName": "모델 이름",
+      "uiRescan": "다시 검색",
+      "uiModel": "모델",
+      "uiReasoningLevel": "추론 수준",
+      "uiUnlocked": "고정 안 함",
+      "uiUseCurrent": "현재 값 사용",
+      "uiTestNow": "테스트",
+      "uiClear": "지우기",
+      "uiCannotLock": "고정 불가",
+      "uiSet": "설정됨",
+      "uiNotSet": "미설정",
+      "uiChooseASpecificModelAuto": "자동은 고정할 수 없습니다. 모델을 선택하세요.",
+      "uiReadingModelMenu": "메뉴 읽는 중…",
+      "uiCaptured": "가져옴",
+      "uiSetAModelFirst": "먼저 모델 설정",
+      "uiTestingSwitch": "전환 테스트 중…",
+      "uiTestPassed": "테스트 성공",
+      "uiTestIncomplete": "테스트 미완료",
+      "uiUnknownCause": "원인 불명",
+      "uiCleared": "지움",
+      "uiModelButtonMissing": "모델 버튼 없음",
+      "uiModelButtonUnavailable": "모델 버튼 비활성",
+      "uiCancelledOrUserTookOver": "취소 또는 사용자 개입",
+      "uiModelMenuDidNotOpen": "모델 메뉴 열기 실패",
+      "uiModelMissing": "모델 없음",
+      "uiModelNotAppliedYet": "모델 미적용",
+      "uiModelSwitchPending": "모델 전환 중",
+      "uiCannotReopenModelMenu": "메뉴 다시 열기 실패",
+      "uiReasoningMenuMissing": "추론 메뉴 없음",
+      "uiCannotOpenReasoningSubmenu": "추론 하위 메뉴 열기 실패",
+      "uiLevelMissing": "수준 없음",
+      "uiLevelNotAppliedYet": "수준 미적용",
+      "uiSwitchStopped": "전환 중지",
+      "uiToolUnavailable": "도구 사용 불가",
+      "uiWrongAccountCheckTheCurrent": "계정이 다릅니다. 현재 계정을 확인하세요.",
+      "uiSwitchIncomplete": "전환 미완료",
+      "uiScanningTestLater": "검색 중. 나중에 테스트하세요.",
+      "uiHighReasoning": "높은 추론",
+      "uiMainModel": "기본 모델",
+      "uiPreset": "프리셋",
+      "uiChatInputMissing": "채팅 입력창 없음",
+      "uiSwitchManuallyOrWait": "직접 전환하거나 기다리세요",
+      "uiChatUnavailableOrUserTook": "채팅 불가 또는 사용자 개입",
+      "uiPageChangedSwitchInterrupted": "페이지 변경으로 전환 중단",
+      "uiModelOutsidePresets": "프리셋 외 모델",
+      "uiSwitchWith": "전환 키",
+      "uiExtensionAlertFailed": "확장 알림 실패",
+      "uiSentViaExtension": "확장 프로그램으로 전송됨",
+      "uiUnknownError": "알 수 없는 오류",
+      "uiExtensionAlertsUnavailable": "확장 알림 사용 불가",
+      "uiNotificationFailed": "알림 실패",
+      "uiBrowserNotificationsUnsupported": "브라우저 알림 미지원",
+      "uiSentViaBrowser": "브라우저로 전송됨",
+      "uiBrowserError": "브라우저 오류",
+      "uiBlockedByBrowser": "브라우저에서 차단",
+      "uiClickTestNotificationToGrant": "알림 테스트를 눌러 권한 부여",
+      "uiGeminiReplyReady": "Gemini 응답 완료",
+      "uiClickToView": "클릭하여 보기",
+      "uiFinishRecordingBeforePreviewing": "녹음을 마친 후 미리 보세요",
+      "uiNoVisibleWaveformOrEditor": "파형 또는 편집창 없음",
+      "uiLanguage": "언어",
+      "uiAutoPageOrSystem": "자동 (페이지 또는 시스템)",
+      "sampleAction": "예시 보기",
+      "sampleTitle": "예시",
+      "sampleExit": "돌아가기",
+      "sampleBase": "초기",
+      "sampleReset": "초기화"
     },
-    fr: {
-      session: 'Session',
-      weekly: 'Hebdomadaire',
-      usedSuffix: 'utilisé',
-      usedWord: 'Utilisé',
-      remainingWord: 'Restant',
-      usedBasis: 'Utilisé',
-      remainingBasis: 'Restant',
-      seen: 'vu',
-      refreshTitle: 'Actualiser',
-      loading: 'Chargement des limites…',
-      updatedNow: 'Mis à jour à l’instant',
-      resetsAt: 'Réinitialisation à {time}',
-      resetsOn: 'Réinitialisation le {day} à {time}',
-      glowColor: 'Couleur de lueur',
-      glowBlue: 'Bleu',
-      glowRed: 'Rouge',
-      glowYellow: 'Jaune',
-      glowGreen: 'Vert',
-      inputBlur: 'Flou saisie',
-      inputFeather: 'Adoucissement',
-      tabAppearance: 'Apparence',
-      tabGlowInput: 'Lueur & saisie',
-      tabFeatures: 'Fonctions',
-      tabAccounts: 'Comptes',
-      displayModeTitle: 'Mode quota',
-      cleanLinksTitle: 'Liens directs',
-      cleanLinksDesc: 'Retirer les redirections des liens externes',
+    "fr": {
+      "session": "Session",
+      "weekly": "Hebdomadaire",
+      "usedSuffix": "utilisé",
+      "usedWord": "Utilisé",
+      "remainingWord": "Restant",
+      "usedBasis": "Utilisé",
+      "remainingBasis": "Restant",
+      "seen": "vu",
+      "refreshTitle": "Actualiser",
+      "loading": "Chargement des limites…",
+      "updatedNow": "Mis à jour à l’instant",
+      "resetsAt": "Réinitialisation à {time}",
+      "resetsOn": "Réinitialisation le {day} à {time}",
+      "glowColor": "Couleur de lueur",
+      "glowBlue": "Bleu",
+      "glowRed": "Rouge",
+      "glowYellow": "Jaune",
+      "glowGreen": "Vert",
+      "inputBlur": "Flou saisie",
+      "inputFeather": "Adoucissement",
+      "tabAppearance": "Apparence",
+      "tabGlowInput": "Lueur & saisie",
+      "tabFeatures": "Fonctions",
+      "tabAccounts": "Comptes",
+      "displayModeTitle": "Mode quota",
+      "cleanLinksTitle": "Liens directs",
+      "cleanLinksDesc": "Retirer les redirections des liens externes",
+      "uiBarSpeed": "Vitesse de barre",
+      "uiTrailDelay": "Durée de la trace",
+      "uiTrailFade": "Fondu de la trace",
+      "uiDigitSpeed": "Vitesse des chiffres",
+      "uiHintDuration": "Durée de l’aide",
+      "uiSingleFillOpacity": "Opacité individuelle",
+      "uiGroupFillOpacity": "Opacité du groupe",
+      "uiFillDepth": "Profondeur",
+      "uiSaturation": "Saturation",
+      "uiLineButtonInset": "Marge du bouton courbe",
+      "uiHigh": "Élevé",
+      "uiMedium": "Moyen",
+      "uiLow": "Faible",
+      "uiPurple": "Violet",
+      "uiCyan": "Cyan",
+      "uiOrange": "Orange",
+      "uiGray": "Gris",
+      "uiRecordedUsage": "Consommation cumulée",
+      "uiUpTo500RecordsPer": "500 relevés par compte sur 30 jours. Une hausse simple ou simultanée vaut un tour.",
+      "uiAccount": "Compte",
+      "ui5H": "5 h",
+      "uiTurns": "Tours",
+      "uiThisAccount": "Ce compte",
+      "uiTotal": "Total",
+      "ui5HSession": "Session de 5 h",
+      "uiWeeklyQuota": "Quota hebdo",
+      "uiHistory": "Historique",
+      "uiHistoryStartsWithTheNext": "Historique dès le prochain relevé valide.",
+      "uiLast": "Sur",
+      "uiTimeRange": "Période",
+      "ui5HCycle": "Cycle de 5 h",
+      "uiToday": "Aujourd’hui",
+      "uiAll": "Tout",
+      "uiChartType": "Type de graphique",
+      "uiLine": "Courbe",
+      "uiBars": "Barres",
+      "uiPrevious5HCycle": "Cycle précédent de 5 h",
+      "uiNext5HCycle": "Cycle suivant de 5 h",
+      "uiRestore": "Rétablir",
+      "uiEnlarge": "Agrandir",
+      "uiTurn0": "Tour {0}",
+      "uiScrollToAdjust": "Régler à la molette",
+      "uiShowMore": "Voir plus",
+      "uiCollapse": "Réduire",
+      "uiNoDataZoomOrChange": "Aucun relevé. Zoomez ou changez de période.",
+      "uiExport": "Exporter",
+      "uiClearAll": "Tout effacer",
+      "uiClearAccount": "Effacer cet historique",
+      "uiPermanentlyDeleteHistoryFor0": "Effacer définitivement l’historique de {0} ?",
+      "uiMultiple": "Plusieurs",
+      "uiSingle": "Unique",
+      "uiViewHistory": "Voir l’historique",
+      "uiShowAccountDetails": "Détails des comptes",
+      "uiCheckGeminiRetryIn0": "Vérifiez Gemini. Réessayez dans ~{0} min après vérification ou limitation.",
+      "uiRequestFailed": "Échec de la requête",
+      "uiWrongAccountPathCheckSignin": "Chemin incorrect. Vérifiez la connexion.",
+      "uiNoValidQuota": "Quota invalide",
+      "uiNoChangeInTwoChecks": "Deux relevés inchangés après réponse",
+      "uiQuotaRequestTimedOut": "Délai dépassé",
+      "uiNetworkOrParsingError": "Erreur réseau ou de lecture",
+      "uiQuotaRequestIncomplete": "Requête incomplète",
+      "ui0TurnsLeft": "~{0} tours restants",
+      "uiTooFewSamplesUsingWindow": "Peu de données, moyenne de période",
+      "ui0turn12Samples": "~{0}%/tour · {1} ({2} relevés)",
+      "uiRefresh": "Actualiser",
+      "uiRefreshVisibleAccounts": "Actualiser les comptes visibles",
+      "uiRefreshed": "Actualisé",
+      "uiSettings": "Paramètres",
+      "uiAccountsLimits": "Comptes et limites",
+      "uiRemainingShowUsed": "Restant · voir l’utilisation",
+      "uiUsedShowRemaining": "Utilisé · voir le reste",
+      "uiBackToAccounts": "Retour aux comptes",
+      "uiAwaitingQuota": "Quota en attente",
+      "uiUntilReset": "avant réinitialisation",
+      "uiLimitReached": "Limite atteinte",
+      "uiundefinedRefreshDue": "↻ À actualiser",
+      "uiUntilAvailable": "avant reprise",
+      "uiLowQuota": "Quota faible",
+      "uiNoReading": "Aucun relevé",
+      "uiReset": "Réinitialisation",
+      "uiCurrent": "Actuel",
+      "uiInUse": "En cours",
+      "ui5HLimit": "Limite 5 h",
+      "uiWeeklyLimit": "Limite hebdo",
+      "uiTimeUnknown": "Heure inconnue",
+      "uiNotSynced": "Non synchronisé",
+      "uiNeed2Increases": "≥2 hausses requises",
+      "uiSessionReset": "Réinitialisation de session",
+      "uiWeeklyReset": "Réinitialisation hebdo",
+      "uiLastSync": "Dernière synchro",
+      "uiPerTurn": "Par tour",
+      "uiAllAccountsHiddenEnableThem": "Comptes masqués. Activez-les dans les paramètres.",
+      "uiSortAccounts": "Trier les comptes",
+      "uiSmart": "Auto",
+      "uiEarliestResetFirstWith10": "Priorité au prochain reset avec ≥10% restants",
+      "uiManual": "Manuel",
+      "uiUseDragOrderFromAccounts": "Ordre défini dans Comptes",
+      "uiPriority": "Priorité",
+      "uiAccounts": "Comptes",
+      "uiSettingsSections": "Rubriques",
+      "uiDecrease": "Diminuer",
+      "uiIncrease": "Augmenter",
+      "uiAppearance": "Apparence",
+      "uiTheme": "Thème",
+      "uiNative": "Natif",
+      "uiMatchGeminiTheme": "Suivre le thème Gemini",
+      "uiProGlow": "Halo Pro",
+      "uiFrostedGlassInLightAnd": "Verre dépoli clair ou sombre",
+      "uiAvatarFrame": "Cadre d’avatar",
+      "uiFourColors": "Quatre couleurs",
+      "uiListStyle": "Style de liste",
+      "uiPills": "Capsules",
+      "uiRings": "Anneaux",
+      "uiAlwaysShowWeeklyReset": "Toujours afficher le reset hebdo",
+      "uiShowBothCountdownsInEach": "Deux comptes à rebours par ligne",
+      "uiHideWeeklyQuota": "Masquer le quota hebdo",
+      "uiHideWeeklyBarAndColumn": "Masquer barre et colonne. Suivi et export maintenus.",
+      "uiDetailsOnHover": "Détails au survol",
+      "uiShowResetTimesAndPerturn": "Voir heures de reset et estimation par tour",
+      "uiChartAndLayout": "Graphique et disposition",
+      "uiRestoreDefaults": "Réinitialiser",
+      "uiResetChartAndLayout": "Réinitialiser graphique et disposition",
+      "uiBarAnimation": "Animation de barre",
+      "uiAnimationStyle": "Style d’animation",
+      "uiNormal": "Normal",
+      "uiGrayTrailPausesThenShrinks": "Trace grise puis retrait",
+      "uiHealthBar": "Vie",
+      "uiRedTrailPausesThenShrinks": "Trace rouge puis retrait",
+      "uiPreviewDecreasingBalance": "Aperçu de la baisse",
+      "uiPreviewRisingUsage": "Aperçu de la hausse",
+      "uiPreview": "Aperçu",
+      "uiInputAndProEffects": "Saisie et effets Pro",
+      "uiSwitchToProGlowTo": "Activez Halo Pro pour appliquer.",
+      "uiProInputStyle": "Saisie Pro",
+      "uiMatchGlassAndLowerGlow": "Adapter verre et halo inférieur au thème",
+      "uiVoiceEffects": "Effets vocaux",
+      "uiProRecordingWaves": "Ondes Pro à l’enregistrement",
+      "uiReplaceTheWaveformWithBlue": "Remplacer le signal par des ondes bleu-violet",
+      "uiPreviewWavesFor35S": "Aperçu de 3,5 s dans la saisie",
+      "uiPreviewGlow": "Tester le halo",
+      "uiDisplayAndInteraction": "Affichage et interaction",
+      "uiSendWithCtrlEnter": "Envoyer avec Ctrl+Enter",
+      "uiEnterAddsALineCtrlEnter": "Entrée pour la ligne, Ctrl+Enter pour envoyer",
+      "uiNotifications": "Notifications",
+      "uiBackgroundReplyAlert": "Réponse en arrière-plan",
+      "uiWhenAwayClickTheAlert": "Ailleurs, cliquez sur l’alerte pour revenir",
+      "uiTestNotification": "Tester la notification",
+      "uiTestSystemNotificationsNow": "Tester les notifications système",
+      "uiTestingNotifications": "Test en cours…",
+      "uiClickToReturnToThis": "Cliquer pour revenir à cet onglet",
+      "uiModelAndReasoningLock": "Verrouillage du modèle et du raisonnement",
+      "uiDragAccountsToReorderPriority": "Glissez les comptes pour les classer.",
+      "uiAccountIndexEg4": "N° de compte (ex. 4)",
+      "uiNewAccountIndex": "Nouveau numéro",
+      "uiAdd": "Ajouter",
+      "uiEnterAValidIndexEg": "Numéro valide requis (ex. 4).",
+      "uiAccountAlreadyListed": "Compte déjà présent.",
+      "uiCurrentAccount": "Compte actif",
+      "uiPath": "Chemin",
+      "uiChartColor": "Couleur du graphique",
+      "uiSetChartAndHistoryMarker": "Couleur du graphique et des points",
+      "uiChooseColor": "Choisir la couleur",
+      "uiViewQuota": "Voir le quota",
+      "uiRemove": "Retirer",
+      "uiRefreshingAccounts": "Actualisation des comptes…",
+      "uiSomeAccountsAreOutOf": "Certains comptes non actualisés",
+      "uiSomeUpdatesFailedTryLater": "Échec partiel. Réessayez plus tard.",
+      "uiClose": "Fermer",
+      "uiCustomModel": "Modèle personnalisé",
+      "uiNoListTypeManually": "Saisie manuelle sans liste.",
+      "uiLevelsFound": "Niveaux détectés",
+      "uiPageModels": "Modèles de la page",
+      "uiScanStopped": "Analyse arrêtée",
+      "uiNoMenuTypeManually": "Pas de menu. Saisie manuelle.",
+      "uiNoAvailableModels": "Aucun modèle disponible",
+      "uiModelsFound": "Modèles détectés",
+      "uiScanIncompleteTypeManually": "Analyse incomplète. Saisie manuelle.",
+      "uiEitherPresetIsValid": "Les deux profils sont valides",
+      "uiRecordShortcut": "Enregistrer le raccourci",
+      "uiShortcutAlreadyUsedPickAnother": "Raccourci utilisé. Changez-le.",
+      "uiCancelRecording": "Annuler la saisie",
+      "uiPressKeysEscCancels": "Tapez une combinaison · Esc annule",
+      "uiKey": "Touche",
+      "uiCheckAndSwitchTwoPresets": "Vérifier et changer de profil",
+      "uiStarsForHighReasoning": "Étoiles en raisonnement élevé",
+      "uiTurningOffKeepsPurpleAnd": "Désactiver conserve le violet et les barres",
+      "uiShortcut": "Raccourci",
+      "uiLeaveBlankForOneModel": "Laisser vide pour un modèle",
+      "uiModelName": "Nom du modèle",
+      "uiRescan": "Relancer",
+      "uiModel": "Modèle",
+      "uiReasoningLevel": "Niveau de raisonnement",
+      "uiUnlocked": "Libre",
+      "uiUseCurrent": "Capturer",
+      "uiTestNow": "Tester",
+      "uiClear": "Effacer",
+      "uiCannotLock": "Verrouillage impossible",
+      "uiSet": "Défini",
+      "uiNotSet": "Non défini",
+      "uiChooseASpecificModelAuto": "Choisissez un modèle précis. Auto ne peut être verrouillé.",
+      "uiReadingModelMenu": "Lecture du menu…",
+      "uiCaptured": "Capturé",
+      "uiSetAModelFirst": "Définir un modèle d’abord",
+      "uiTestingSwitch": "Test en cours…",
+      "uiTestPassed": "Test réussi",
+      "uiTestIncomplete": "Test incomplet",
+      "uiUnknownCause": "Cause inconnue",
+      "uiCleared": "Effacé",
+      "uiModelButtonMissing": "Bouton de modèle absent",
+      "uiModelButtonUnavailable": "Bouton indisponible",
+      "uiCancelledOrUserTookOver": "Annulation ou intervention",
+      "uiModelMenuDidNotOpen": "Menu des modèles inaccessible",
+      "uiModelMissing": "Modèle absent",
+      "uiModelNotAppliedYet": "Modèle en attente",
+      "uiModelSwitchPending": "Changement en cours",
+      "uiCannotReopenModelMenu": "Réouverture impossible",
+      "uiReasoningMenuMissing": "Menu de raisonnement absent",
+      "uiCannotOpenReasoningSubmenu": "Sous-menu inaccessible",
+      "uiLevelMissing": "Niveau absent",
+      "uiLevelNotAppliedYet": "Niveau en attente",
+      "uiSwitchStopped": "Changement arrêté",
+      "uiToolUnavailable": "Outil indisponible",
+      "uiWrongAccountCheckTheCurrent": "Compte incorrect. Vérifiez le compte actif.",
+      "uiSwitchIncomplete": "Changement incomplet",
+      "uiScanningTestLater": "Analyse en cours. Réessayez plus tard.",
+      "uiHighReasoning": "Raisonnement élevé",
+      "uiMainModel": "Modèle principal",
+      "uiPreset": "Profil",
+      "uiChatInputMissing": "Champ de saisie absent",
+      "uiSwitchManuallyOrWait": "Changer manuellement ou patienter",
+      "uiChatUnavailableOrUserTook": "Chat indisponible ou intervention",
+      "uiPageChangedSwitchInterrupted": "Page modifiée. Changement interrompu.",
+      "uiModelOutsidePresets": "Modèle hors profils",
+      "uiSwitchWith": "Changer avec",
+      "uiExtensionAlertFailed": "Échec de l’alerte d’extension",
+      "uiSentViaExtension": "Envoyé par l’extension",
+      "uiUnknownError": "Erreur inconnue",
+      "uiExtensionAlertsUnavailable": "Alertes d’extension indisponibles",
+      "uiNotificationFailed": "Échec de notification",
+      "uiBrowserNotificationsUnsupported": "Notifications du navigateur non prises en charge",
+      "uiSentViaBrowser": "Envoyé par le navigateur",
+      "uiBrowserError": "Erreur du navigateur",
+      "uiBlockedByBrowser": "Bloqué par le navigateur",
+      "uiClickTestNotificationToGrant": "Cliquer sur Tester la notification pour autoriser",
+      "uiGeminiReplyReady": "Réponse Gemini prête",
+      "uiClickToView": "Cliquer pour voir",
+      "uiFinishRecordingBeforePreviewing": "Finir l’enregistrement avant l’aperçu",
+      "uiNoVisibleWaveformOrEditor": "Aucune onde ni zone de saisie visible",
+      "uiLanguage": "Langue",
+      "uiAutoPageOrSystem": "Auto (page ou système)",
+      "sampleAction": "Aperçu",
+      "sampleTitle": "Exemple",
+      "sampleExit": "Retour",
+      "sampleBase": "Début",
+      "sampleReset": "Remise à zéro"
     },
-    de: {
-      session: 'Sitzung',
-      weekly: 'Wöchentlich',
-      usedSuffix: 'verbraucht',
-      usedWord: 'Genutzt',
-      remainingWord: 'Übrig',
-      usedBasis: 'Genutzt',
-      remainingBasis: 'Übrig',
-      seen: 'gesehen',
-      refreshTitle: 'Jetzt aktualisieren',
-      loading: 'Nutzungslimits werden geladen…',
-      updatedNow: 'Gerade aktualisiert',
-      resetsAt: 'Zurücksetzung um {time}',
-      resetsOn: 'Zurücksetzung am {day} um {time}',
-      glowColor: 'Leuchtfarbe',
-      glowBlue: 'Blau',
-      glowRed: 'Rot',
-      glowYellow: 'Gelb',
-      glowGreen: 'Grün',
-      inputBlur: 'Eingabe-Unschärfe',
-      inputFeather: 'Übergang',
-      tabAppearance: 'Darstellung',
-      tabGlowInput: 'Licht & Feld',
-      tabFeatures: 'Funktionen',
-      tabAccounts: 'Konten',
-      displayModeTitle: 'Anzeigemodus',
-      cleanLinksTitle: 'Direktlinks',
-      cleanLinksDesc: 'Weiterleitungen externer Links entfernen',
+    "de": {
+      "session": "Sitzung",
+      "weekly": "Wöchentlich",
+      "usedSuffix": "verbraucht",
+      "usedWord": "Genutzt",
+      "remainingWord": "Übrig",
+      "usedBasis": "Genutzt",
+      "remainingBasis": "Übrig",
+      "seen": "gesehen",
+      "refreshTitle": "Jetzt aktualisieren",
+      "loading": "Nutzungslimits werden geladen…",
+      "updatedNow": "Gerade aktualisiert",
+      "resetsAt": "Zurücksetzung um {time}",
+      "resetsOn": "Zurücksetzung am {day} um {time}",
+      "glowColor": "Leuchtfarbe",
+      "glowBlue": "Blau",
+      "glowRed": "Rot",
+      "glowYellow": "Gelb",
+      "glowGreen": "Grün",
+      "inputBlur": "Eingabe-Unschärfe",
+      "inputFeather": "Übergang",
+      "tabAppearance": "Darstellung",
+      "tabGlowInput": "Licht & Feld",
+      "tabFeatures": "Funktionen",
+      "tabAccounts": "Konten",
+      "displayModeTitle": "Anzeigemodus",
+      "cleanLinksTitle": "Direktlinks",
+      "cleanLinksDesc": "Weiterleitungen externer Links entfernen",
+      "uiBarSpeed": "Balkentempo",
+      "uiTrailDelay": "Nachleuchtdauer",
+      "uiTrailFade": "Ausblenddauer",
+      "uiDigitSpeed": "Zifferntempo",
+      "uiHintDuration": "Hinweisdauer",
+      "uiSingleFillOpacity": "Deckkraft einzeln",
+      "uiGroupFillOpacity": "Deckkraft Gruppe",
+      "uiFillDepth": "Fülltiefe",
+      "uiSaturation": "Sättigung",
+      "uiLineButtonInset": "Abstand der Linientaste",
+      "uiHigh": "Hoch",
+      "uiMedium": "Mittel",
+      "uiLow": "Niedrig",
+      "uiPurple": "Violett",
+      "uiCyan": "Cyan",
+      "uiOrange": "Orange",
+      "uiGray": "Grau",
+      "uiRecordedUsage": "Gesamtverbrauch",
+      "uiUpTo500RecordsPer": "Max. 500 Einträge je Konto in 30 Tagen. Auch ein gleichzeitiger Anstieg zählt nur einmal.",
+      "uiAccount": "Konto",
+      "ui5H": "5 Std.",
+      "uiTurns": "Runden",
+      "uiThisAccount": "Dieses Konto",
+      "uiTotal": "Summe",
+      "ui5HSession": "5-Std.-Sitzung",
+      "uiWeeklyQuota": "Wochenlimit",
+      "uiHistory": "Verlauf",
+      "uiHistoryStartsWithTheNext": "Verlauf ab der nächsten gültigen Messung.",
+      "uiLast": "Letzte",
+      "uiTimeRange": "Zeitraum",
+      "ui5HCycle": "5-Std.-Zyklus",
+      "uiToday": "Heute",
+      "uiAll": "Alle",
+      "uiChartType": "Diagrammtyp",
+      "uiLine": "Linie",
+      "uiBars": "Balken",
+      "uiPrevious5HCycle": "Voriger 5-Std.-Zyklus",
+      "uiNext5HCycle": "Nächster 5-Std.-Zyklus",
+      "uiRestore": "Zurücksetzen",
+      "uiEnlarge": "Vergrößern",
+      "uiTurn0": "Runde {0}",
+      "uiScrollToAdjust": "Mit Mausrad anpassen",
+      "uiShowMore": "Mehr anzeigen",
+      "uiCollapse": "Einklappen",
+      "uiNoDataZoomOrChange": "Keine Daten. Zoomen oder Zeitraum ändern.",
+      "uiExport": "Exportieren",
+      "uiClearAll": "Alle löschen",
+      "uiClearAccount": "Verlauf löschen",
+      "uiPermanentlyDeleteHistoryFor0": "Verlauf von {0} unwiderruflich löschen?",
+      "uiMultiple": "Mehrere",
+      "uiSingle": "Einzeln",
+      "uiViewHistory": "Verlauf anzeigen",
+      "uiShowAccountDetails": "Kontodetails anzeigen",
+      "uiCheckGeminiRetryIn0": "Prüfung oder Anfragelimit. Gemini prüfen, in ca. {0} Min. erneut versuchen.",
+      "uiRequestFailed": "Anfrage fehlgeschlagen",
+      "uiWrongAccountPathCheckSignin": "Falscher Kontopfad. Anmeldung prüfen.",
+      "uiNoValidQuota": "Ungültiges Limit",
+      "uiNoChangeInTwoChecks": "Zwei unveränderte Messungen nach Antwort",
+      "uiQuotaRequestTimedOut": "Zeitüberschreitung",
+      "uiNetworkOrParsingError": "Netzwerk- oder Lesefehler",
+      "uiQuotaRequestIncomplete": "Anfrage unvollständig",
+      "ui0TurnsLeft": "Noch ca. {0} Runden",
+      "uiTooFewSamplesUsingWindow": "Zu wenig Daten, Zeitraumsmittel",
+      "ui0turn12Samples": "~{0}%/Runde · {1} ({2} Werte)",
+      "uiRefresh": "Aktualisieren",
+      "uiRefreshVisibleAccounts": "Sichtbare Konten aktualisieren",
+      "uiRefreshed": "Aktualisiert",
+      "uiSettings": "Einstellungen",
+      "uiAccountsLimits": "Konten und Limits",
+      "uiRemainingShowUsed": "Verbleibend · Verbrauch zeigen",
+      "uiUsedShowRemaining": "Verbraucht · Rest zeigen",
+      "uiBackToAccounts": "Zurück zu Konten",
+      "uiAwaitingQuota": "Limit ausstehend",
+      "uiUntilReset": "bis Reset",
+      "uiLimitReached": "Limit erreicht",
+      "uiundefinedRefreshDue": "↻ Aktualisierung fällig",
+      "uiUntilAvailable": "bis verfügbar",
+      "uiLowQuota": "Wenig übrig",
+      "uiNoReading": "Kein Messwert",
+      "uiReset": "Reset",
+      "uiCurrent": "Aktuell",
+      "uiInUse": "In Benutzung",
+      "ui5HLimit": "5-Std.-Limit",
+      "uiWeeklyLimit": "Wochenlimit",
+      "uiTimeUnknown": "Zeit unbekannt",
+      "uiNotSynced": "Nicht synchronisiert",
+      "uiNeed2Increases": "≥2 Anstiege nötig",
+      "uiSessionReset": "Sitzungsreset",
+      "uiWeeklyReset": "Wochenreset",
+      "uiLastSync": "Letzte Synchronisierung",
+      "uiPerTurn": "Pro Runde",
+      "uiAllAccountsHiddenEnableThem": "Alle Konten ausgeblendet. In Einstellungen aktivieren.",
+      "uiSortAccounts": "Konten sortieren",
+      "uiSmart": "Auto",
+      "uiEarliestResetFirstWith10": "Ab 10% Rest frühester Reset zuerst, andere zuletzt",
+      "uiManual": "Manuell",
+      "uiUseDragOrderFromAccounts": "Reihenfolge aus Konten",
+      "uiPriority": "Priorität",
+      "uiAccounts": "Konten",
+      "uiSettingsSections": "Bereiche",
+      "uiDecrease": "Verringern",
+      "uiIncrease": "Erhöhen",
+      "uiAppearance": "Darstellung",
+      "uiTheme": "Design",
+      "uiNative": "Nativ",
+      "uiMatchGeminiTheme": "Gemini-Design übernehmen",
+      "uiProGlow": "Pro-Leuchten",
+      "uiFrostedGlassInLightAnd": "Helles und dunkles Milchglas",
+      "uiAvatarFrame": "Profilrahmen",
+      "uiFourColors": "Vier Farben",
+      "uiListStyle": "Listenstil",
+      "uiPills": "Kapseln",
+      "uiRings": "Ringe",
+      "uiAlwaysShowWeeklyReset": "Wochenreset immer zeigen",
+      "uiShowBothCountdownsInEach": "Beide Timer je Zeile anzeigen",
+      "uiHideWeeklyQuota": "Wochenlimit ausblenden",
+      "uiHideWeeklyBarAndColumn": "Balken und Spalte ausblenden. Erfassung und Export bleiben aktiv.",
+      "uiDetailsOnHover": "Details bei Mauszeigerkontakt",
+      "uiShowResetTimesAndPerturn": "Reset-Zeiten und Schätzung pro Runde",
+      "uiChartAndLayout": "Diagramm und Layout",
+      "uiRestoreDefaults": "Standardwerte",
+      "uiResetChartAndLayout": "Diagramm und Layout zurücksetzen",
+      "uiBarAnimation": "Balkenanimation",
+      "uiAnimationStyle": "Animationsstil",
+      "uiNormal": "Normal",
+      "uiGrayTrailPausesThenShrinks": "Graue Spur pausiert und schrumpft",
+      "uiHealthBar": "Lebensbalken",
+      "uiRedTrailPausesThenShrinks": "Rote Spur pausiert und schrumpft",
+      "uiPreviewDecreasingBalance": "Abnahme testen",
+      "uiPreviewRisingUsage": "Zunahme testen",
+      "uiPreview": "Vorschau",
+      "uiInputAndProEffects": "Eingabe und Pro-Effekte",
+      "uiSwitchToProGlowTo": "Zum Anwenden Pro-Leuchten aktivieren.",
+      "uiProInputStyle": "Pro-Eingabestil",
+      "uiMatchGlassAndLowerGlow": "Glas und unteren Schein ans Design anpassen",
+      "uiVoiceEffects": "Spracheffekte",
+      "uiProRecordingWaves": "Pro-Aufnahmewellen",
+      "uiReplaceTheWaveformWithBlue": "Blaue und violette Wellen statt Standardkurve",
+      "uiPreviewWavesFor35S": "3,5 s Vorschau im Eingabefeld",
+      "uiPreviewGlow": "Leuchten testen",
+      "uiDisplayAndInteraction": "Anzeige und Bedienung",
+      "uiSendWithCtrlEnter": "Mit Ctrl+Enter senden",
+      "uiEnterAddsALineCtrlEnter": "Enter für Umbruch, Ctrl+Enter zum Senden",
+      "uiNotifications": "Benachrichtigungen",
+      "uiBackgroundReplyAlert": "Antwort im Hintergrund melden",
+      "uiWhenAwayClickTheAlert": "Bei Abwesenheit per Hinweis zurückkehren",
+      "uiTestNotification": "Testmeldung",
+      "uiTestSystemNotificationsNow": "Systemmeldungen testen",
+      "uiTestingNotifications": "Test läuft…",
+      "uiClickToReturnToThis": "Klicken, um zum Tab zurückzukehren",
+      "uiModelAndReasoningLock": "Modell und Denkstufe fixieren",
+      "uiDragAccountsToReorderPriority": "Konten zum Sortieren ziehen.",
+      "uiAccountIndexEg4": "Kontonummer (z. B. 4)",
+      "uiNewAccountIndex": "Neue Kontonummer",
+      "uiAdd": "Hinzufügen",
+      "uiEnterAValidIndexEg": "Gültige Nummer eingeben (z. B. 4).",
+      "uiAccountAlreadyListed": "Konto bereits vorhanden.",
+      "uiCurrentAccount": "Aktuelles Konto",
+      "uiPath": "Pfad",
+      "uiChartColor": "Diagrammfarbe",
+      "uiSetChartAndHistoryMarker": "Diagramm- und Punktfarbe anpassen",
+      "uiChooseColor": "Farbe wählen",
+      "uiViewQuota": "Limit anzeigen",
+      "uiRemove": "Entfernen",
+      "uiRefreshingAccounts": "Konten werden aktualisiert…",
+      "uiSomeAccountsAreOutOf": "Einige Konten nicht aktualisiert",
+      "uiSomeUpdatesFailedTryLater": "Teilfehler. Später erneut versuchen.",
+      "uiClose": "Schließen",
+      "uiCustomModel": "Eigenes Modell",
+      "uiNoListTypeManually": "Keine Liste. Manuell eingeben.",
+      "uiLevelsFound": "Erkannte Stufen",
+      "uiPageModels": "Modelle der Seite",
+      "uiScanStopped": "Suche beendet",
+      "uiNoMenuTypeManually": "Kein Menü. Manuell eingeben.",
+      "uiNoAvailableModels": "Keine Modelle verfügbar",
+      "uiModelsFound": "Gefundene Modelle",
+      "uiScanIncompleteTypeManually": "Suche unvollständig. Manuell eingeben.",
+      "uiEitherPresetIsValid": "Beide Profile gültig",
+      "uiRecordShortcut": "Tasten erfassen",
+      "uiShortcutAlreadyUsedPickAnother": "Bereits belegt. Andere Tasten wählen.",
+      "uiCancelRecording": "Aufnahme abbrechen",
+      "uiPressKeysEscCancels": "Tasten drücken · Esc zum Abbruch",
+      "uiKey": "Taste",
+      "uiCheckAndSwitchTwoPresets": "Zwei Profile prüfen und wechseln",
+      "uiStarsForHighReasoning": "Sterne bei hoher Denkstufe",
+      "uiTurningOffKeepsPurpleAnd": "Aus behält Violett und Balken bei",
+      "uiShortcut": "Tastenkürzel",
+      "uiLeaveBlankForOneModel": "Für ein Modell leer lassen",
+      "uiModelName": "Modellname",
+      "uiRescan": "Neu suchen",
+      "uiModel": "Modell",
+      "uiReasoningLevel": "Denkstufe",
+      "uiUnlocked": "Offen",
+      "uiUseCurrent": "Übernehmen",
+      "uiTestNow": "Testen",
+      "uiClear": "Löschen",
+      "uiCannotLock": "Nicht fixierbar",
+      "uiSet": "Festgelegt",
+      "uiNotSet": "Nicht festgelegt",
+      "uiChooseASpecificModelAuto": "Konkretes Modell wählen. Auto ist nicht fixierbar.",
+      "uiReadingModelMenu": "Menü wird gelesen…",
+      "uiCaptured": "Übernommen",
+      "uiSetAModelFirst": "Erst Modell festlegen",
+      "uiTestingSwitch": "Wechsel wird getestet…",
+      "uiTestPassed": "Test bestanden",
+      "uiTestIncomplete": "Test unvollständig",
+      "uiUnknownCause": "Ursache unbekannt",
+      "uiCleared": "Gelöscht",
+      "uiModelButtonMissing": "Modellschalter fehlt",
+      "uiModelButtonUnavailable": "Modellschalter inaktiv",
+      "uiCancelledOrUserTookOver": "Abbruch oder Benutzereingriff",
+      "uiModelMenuDidNotOpen": "Modellmenü öffnet nicht",
+      "uiModelMissing": "Modell fehlt",
+      "uiModelNotAppliedYet": "Modell noch nicht aktiv",
+      "uiModelSwitchPending": "Wechsel läuft",
+      "uiCannotReopenModelMenu": "Menü öffnet nicht erneut",
+      "uiReasoningMenuMissing": "Denkmenü fehlt",
+      "uiCannotOpenReasoningSubmenu": "Untermenü öffnet nicht",
+      "uiLevelMissing": "Stufe fehlt",
+      "uiLevelNotAppliedYet": "Stufe noch nicht aktiv",
+      "uiSwitchStopped": "Wechsel gestoppt",
+      "uiToolUnavailable": "Werkzeug nicht verfügbar",
+      "uiWrongAccountCheckTheCurrent": "Falsches Konto. Aktives Konto prüfen.",
+      "uiSwitchIncomplete": "Wechsel unvollständig",
+      "uiScanningTestLater": "Suche läuft. Später testen.",
+      "uiHighReasoning": "Hohe Denkstufe",
+      "uiMainModel": "Standardmodell",
+      "uiPreset": "Profil",
+      "uiChatInputMissing": "Eingabefeld fehlt",
+      "uiSwitchManuallyOrWait": "Manuell wechseln oder warten",
+      "uiChatUnavailableOrUserTook": "Chat nicht verfügbar oder Eingriff",
+      "uiPageChangedSwitchInterrupted": "Seite geändert. Wechsel abgebrochen.",
+      "uiModelOutsidePresets": "Modell außerhalb der Profile",
+      "uiSwitchWith": "Wechsel mit",
+      "uiExtensionAlertFailed": "Erweiterungsmeldung fehlgeschlagen",
+      "uiSentViaExtension": "Über Erweiterung gesendet",
+      "uiUnknownError": "Unbekannter Fehler",
+      "uiExtensionAlertsUnavailable": "Erweiterungsmeldungen nicht verfügbar",
+      "uiNotificationFailed": "Benachrichtigung fehlgeschlagen",
+      "uiBrowserNotificationsUnsupported": "Browsermeldungen nicht unterstützt",
+      "uiSentViaBrowser": "Über Browser gesendet",
+      "uiBrowserError": "Browserfehler",
+      "uiBlockedByBrowser": "Vom Browser blockiert",
+      "uiClickTestNotificationToGrant": "Zum Erlauben Testmeldung anklicken",
+      "uiGeminiReplyReady": "Gemini-Antwort fertig",
+      "uiClickToView": "Zum Anzeigen klicken",
+      "uiFinishRecordingBeforePreviewing": "Erst Aufnahme beenden",
+      "uiNoVisibleWaveformOrEditor": "Keine Welle oder Eingabe sichtbar",
+      "uiLanguage": "Sprache",
+      "uiAutoPageOrSystem": "Auto (Seite oder System)",
+      "sampleAction": "Vorschau",
+      "sampleTitle": "Beispiel",
+      "sampleExit": "Zurück",
+      "sampleBase": "Start",
+      "sampleReset": "Reset"
     },
-    pt: {
-      session: 'Sessão',
-      weekly: 'Semanal',
-      usedSuffix: 'usado',
-      usedWord: 'Usado',
-      remainingWord: 'Restante',
-      usedBasis: 'Usado',
-      remainingBasis: 'Restante',
-      seen: 'visto',
-      refreshTitle: 'Atualizar agora',
-      loading: 'Carregando limites de uso…',
-      updatedNow: 'Atualizado agora',
-      resetsAt: 'Reinicia às {time}',
-      resetsOn: 'Reinicia em {day} às {time}',
-      glowColor: 'Cor do brilho',
-      glowBlue: 'Azul',
-      glowRed: 'Vermelho',
-      glowYellow: 'Amarelo',
-      glowGreen: 'Verde',
-      inputBlur: 'Desfoque',
-      inputFeather: 'Suavização',
-      tabAppearance: 'Aparência',
-      tabGlowInput: 'Brilho e campo',
-      tabFeatures: 'Recursos',
-      tabAccounts: 'Contas',
-      displayModeTitle: 'Modo da cota',
-      cleanLinksTitle: 'Links diretos',
-      cleanLinksDesc: 'Remover redirecionamentos de links externos',
+    "pt": {
+      "session": "Sessão",
+      "weekly": "Semanal",
+      "usedSuffix": "usado",
+      "usedWord": "Usado",
+      "remainingWord": "Restante",
+      "usedBasis": "Usado",
+      "remainingBasis": "Restante",
+      "seen": "visto",
+      "refreshTitle": "Atualizar agora",
+      "loading": "Carregando limites de uso…",
+      "updatedNow": "Atualizado agora",
+      "resetsAt": "Reinicia às {time}",
+      "resetsOn": "Reinicia em {day} às {time}",
+      "glowColor": "Cor do brilho",
+      "glowBlue": "Azul",
+      "glowRed": "Vermelho",
+      "glowYellow": "Amarelo",
+      "glowGreen": "Verde",
+      "inputBlur": "Desfoque",
+      "inputFeather": "Suavização",
+      "tabAppearance": "Aparência",
+      "tabGlowInput": "Brilho e campo",
+      "tabFeatures": "Recursos",
+      "tabAccounts": "Contas",
+      "displayModeTitle": "Modo da cota",
+      "cleanLinksTitle": "Links diretos",
+      "cleanLinksDesc": "Remover redirecionamentos de links externos",
+      "uiBarSpeed": "Velocidade da barra",
+      "uiTrailDelay": "Pausa do rastro",
+      "uiTrailFade": "Duração do efeito",
+      "uiDigitSpeed": "Velocidade dos dígitos",
+      "uiHintDuration": "Duração do aviso",
+      "uiSingleFillOpacity": "Opacidade individual",
+      "uiGroupFillOpacity": "Opacidade do grupo",
+      "uiFillDepth": "Profundidade",
+      "uiSaturation": "Saturação",
+      "uiLineButtonInset": "Margem do botão de linha",
+      "uiHigh": "Alto",
+      "uiMedium": "Médio",
+      "uiLow": "Baixo",
+      "uiPurple": "Roxo",
+      "uiCyan": "Ciano",
+      "uiOrange": "Laranja",
+      "uiGray": "Cinza",
+      "uiRecordedUsage": "Uso acumulado",
+      "uiUpTo500RecordsPer": "Até 500 registros por conta em 30 dias. Um aumento em uma ou nas duas barras conta uma rodada.",
+      "uiAccount": "Conta",
+      "ui5H": "5 h",
+      "uiTurns": "Rodadas",
+      "uiThisAccount": "Esta conta",
+      "uiTotal": "Total",
+      "ui5HSession": "Sessão de 5 h",
+      "uiWeeklyQuota": "Cota semanal",
+      "uiHistory": "Histórico",
+      "uiHistoryStartsWithTheNext": "Histórico a partir da próxima leitura válida.",
+      "uiLast": "Últimas",
+      "uiTimeRange": "Período",
+      "ui5HCycle": "Ciclo de 5 h",
+      "uiToday": "Hoje",
+      "uiAll": "Tudo",
+      "uiChartType": "Tipo de gráfico",
+      "uiLine": "Linha",
+      "uiBars": "Barras",
+      "uiPrevious5HCycle": "Ciclo anterior de 5 h",
+      "uiNext5HCycle": "Próximo ciclo de 5 h",
+      "uiRestore": "Restaurar",
+      "uiEnlarge": "Ampliar",
+      "uiTurn0": "Rodada {0}",
+      "uiScrollToAdjust": "Ajuste com a roda",
+      "uiShowMore": "Ver mais",
+      "uiCollapse": "Recolher",
+      "uiNoDataZoomOrChange": "Sem dados. Amplie ou mude o período.",
+      "uiExport": "Exportar",
+      "uiClearAll": "Limpar tudo",
+      "uiClearAccount": "Limpar histórico",
+      "uiPermanentlyDeleteHistoryFor0": "Apagar permanentemente o histórico de {0}?",
+      "uiMultiple": "Várias",
+      "uiSingle": "Uma",
+      "uiViewHistory": "Ver histórico",
+      "uiShowAccountDetails": "Ver detalhes das contas",
+      "uiCheckGeminiRetryIn0": "Verifique o Gemini. Tente em ~{0} min após verificação ou limite.",
+      "uiRequestFailed": "Falha na solicitação",
+      "uiWrongAccountPathCheckSignin": "Caminho incorreto. Confira o login.",
+      "uiNoValidQuota": "Cota inválida",
+      "uiNoChangeInTwoChecks": "Duas leituras iguais após a resposta",
+      "uiQuotaRequestTimedOut": "Tempo esgotado",
+      "uiNetworkOrParsingError": "Erro de rede ou leitura",
+      "uiQuotaRequestIncomplete": "Solicitação incompleta",
+      "ui0TurnsLeft": "Restam ~{0} rodadas",
+      "uiTooFewSamplesUsingWindow": "Poucos dados, média do período",
+      "ui0turn12Samples": "~{0}%/rodada · {1} ({2} amostras)",
+      "uiRefresh": "Atualizar",
+      "uiRefreshVisibleAccounts": "Atualizar contas visíveis",
+      "uiRefreshed": "Atualizado",
+      "uiSettings": "Configurações",
+      "uiAccountsLimits": "Contas e limites",
+      "uiRemainingShowUsed": "Restante · ver uso",
+      "uiUsedShowRemaining": "Usado · ver restante",
+      "uiBackToAccounts": "Voltar às contas",
+      "uiAwaitingQuota": "Aguardando cota",
+      "uiUntilReset": "até reiniciar",
+      "uiLimitReached": "Limite atingido",
+      "uiundefinedRefreshDue": "↻ Atualize",
+      "uiUntilAvailable": "até recuperar",
+      "uiLowQuota": "Cota baixa",
+      "uiNoReading": "Sem leitura",
+      "uiReset": "Reinício",
+      "uiCurrent": "Atual",
+      "uiInUse": "Em uso",
+      "ui5HLimit": "Limite 5 h",
+      "uiWeeklyLimit": "Limite semanal",
+      "uiTimeUnknown": "Horário desconhecido",
+      "uiNotSynced": "Sem sincronização",
+      "uiNeed2Increases": "Requer ≥2 aumentos",
+      "uiSessionReset": "Reinício da sessão",
+      "uiWeeklyReset": "Reinício semanal",
+      "uiLastSync": "Última sincronização",
+      "uiPerTurn": "Por rodada",
+      "uiAllAccountsHiddenEnableThem": "Contas ocultas. Ative nas configurações.",
+      "uiSortAccounts": "Ordenar contas",
+      "uiSmart": "Auto",
+      "uiEarliestResetFirstWith10": "Primeiro o reinício mais próximo com ≥10% restante",
+      "uiManual": "Manual",
+      "uiUseDragOrderFromAccounts": "Ordem definida em Contas",
+      "uiPriority": "Prioridade",
+      "uiAccounts": "Contas",
+      "uiSettingsSections": "Seções",
+      "uiDecrease": "Diminuir",
+      "uiIncrease": "Aumentar",
+      "uiAppearance": "Aparência",
+      "uiTheme": "Tema",
+      "uiNative": "Nativo",
+      "uiMatchGeminiTheme": "Seguir o tema Gemini",
+      "uiProGlow": "Brilho Pro",
+      "uiFrostedGlassInLightAnd": "Vidro fosco claro e escuro",
+      "uiAvatarFrame": "Moldura do avatar",
+      "uiFourColors": "Quatro cores",
+      "uiListStyle": "Estilo da lista",
+      "uiPills": "Cápsulas",
+      "uiRings": "Anéis",
+      "uiAlwaysShowWeeklyReset": "Sempre mostrar reinício semanal",
+      "uiShowBothCountdownsInEach": "Dois temporizadores por linha",
+      "uiHideWeeklyQuota": "Ocultar cota semanal",
+      "uiHideWeeklyBarAndColumn": "Oculta barra e coluna. Mantém registro e exportação.",
+      "uiDetailsOnHover": "Detalhes ao passar o mouse",
+      "uiShowResetTimesAndPerturn": "Ver reinícios e estimativa por rodada",
+      "uiChartAndLayout": "Gráfico e layout",
+      "uiRestoreDefaults": "Restaurar padrões",
+      "uiResetChartAndLayout": "Redefinir gráfico e layout",
+      "uiBarAnimation": "Animação da barra",
+      "uiAnimationStyle": "Estilo da animação",
+      "uiNormal": "Normal",
+      "uiGrayTrailPausesThenShrinks": "Rastro cinza pausa e encolhe",
+      "uiHealthBar": "Barra de vida",
+      "uiRedTrailPausesThenShrinks": "Rastro vermelho pausa e encolhe",
+      "uiPreviewDecreasingBalance": "Prévia da redução",
+      "uiPreviewRisingUsage": "Prévia do aumento",
+      "uiPreview": "Prévia",
+      "uiInputAndProEffects": "Entrada e efeitos Pro",
+      "uiSwitchToProGlowTo": "Ative Brilho Pro para aplicar.",
+      "uiProInputStyle": "Estilo Pro na entrada",
+      "uiMatchGlassAndLowerGlow": "Ajustar vidro e brilho inferior ao tema",
+      "uiVoiceEffects": "Efeitos de voz",
+      "uiProRecordingWaves": "Ondas de gravação Pro",
+      "uiReplaceTheWaveformWithBlue": "Usar ondas azuis e violetas no lugar da forma padrão",
+      "uiPreviewWavesFor35S": "Prévia de 3,5 s na entrada",
+      "uiPreviewGlow": "Testar brilho",
+      "uiDisplayAndInteraction": "Exibição e interação",
+      "uiSendWithCtrlEnter": "Enviar com Ctrl+Enter",
+      "uiEnterAddsALineCtrlEnter": "Enter quebra a linha, Ctrl+Enter envia",
+      "uiNotifications": "Notificações",
+      "uiBackgroundReplyAlert": "Aviso de resposta em segundo plano",
+      "uiWhenAwayClickTheAlert": "Fora da aba, clique no aviso para voltar",
+      "uiTestNotification": "Testar aviso",
+      "uiTestSystemNotificationsNow": "Testar avisos do sistema",
+      "uiTestingNotifications": "Testando avisos…",
+      "uiClickToReturnToThis": "Clique para voltar à aba",
+      "uiModelAndReasoningLock": "Fixar modelo e raciocínio",
+      "uiDragAccountsToReorderPriority": "Arraste para mudar a prioridade.",
+      "uiAccountIndexEg4": "Índice da conta (ex. 4)",
+      "uiNewAccountIndex": "Novo índice",
+      "uiAdd": "Adicionar",
+      "uiEnterAValidIndexEg": "Informe um índice válido (ex. 4).",
+      "uiAccountAlreadyListed": "Conta já listada.",
+      "uiCurrentAccount": "Conta atual",
+      "uiPath": "Caminho",
+      "uiChartColor": "Cor do gráfico",
+      "uiSetChartAndHistoryMarker": "Cor do gráfico e dos pontos",
+      "uiChooseColor": "Escolher cor",
+      "uiViewQuota": "Ver cota",
+      "uiRemove": "Remover",
+      "uiRefreshingAccounts": "Atualizando contas…",
+      "uiSomeAccountsAreOutOf": "Algumas contas desatualizadas",
+      "uiSomeUpdatesFailedTryLater": "Falha parcial. Tente mais tarde.",
+      "uiClose": "Fechar",
+      "uiCustomModel": "Modelo personalizado",
+      "uiNoListTypeManually": "Sem lista. Digite o nome.",
+      "uiLevelsFound": "Níveis detectados",
+      "uiPageModels": "Modelos da página",
+      "uiScanStopped": "Busca interrompida",
+      "uiNoMenuTypeManually": "Sem menu. Digite o nome.",
+      "uiNoAvailableModels": "Sem modelos disponíveis",
+      "uiModelsFound": "Modelos detectados",
+      "uiScanIncompleteTypeManually": "Busca incompleta. Digite o nome.",
+      "uiEitherPresetIsValid": "Ambos os perfis são válidos",
+      "uiRecordShortcut": "Gravar atalho",
+      "uiShortcutAlreadyUsedPickAnother": "Atalho em uso. Escolha outro.",
+      "uiCancelRecording": "Cancelar gravação",
+      "uiPressKeysEscCancels": "Pressione as teclas · Esc cancela",
+      "uiKey": "Tecla",
+      "uiCheckAndSwitchTwoPresets": "Verificar e alternar dois perfis",
+      "uiStarsForHighReasoning": "Estrelas no nível alto",
+      "uiTurningOffKeepsPurpleAnd": "Desativar mantém roxo e barras",
+      "uiShortcut": "Atalho",
+      "uiLeaveBlankForOneModel": "Deixe vazio para um modelo",
+      "uiModelName": "Nome do modelo",
+      "uiRescan": "Buscar de novo",
+      "uiModel": "Modelo",
+      "uiReasoningLevel": "Nível de raciocínio",
+      "uiUnlocked": "Livre",
+      "uiUseCurrent": "Usar atual",
+      "uiTestNow": "Testar",
+      "uiClear": "Limpar",
+      "uiCannotLock": "Não pode fixar",
+      "uiSet": "Definido",
+      "uiNotSet": "Não definido",
+      "uiChooseASpecificModelAuto": "Escolha um modelo específico. Auto não pode ser fixado.",
+      "uiReadingModelMenu": "Lendo menu…",
+      "uiCaptured": "Capturado",
+      "uiSetAModelFirst": "Defina um modelo primeiro",
+      "uiTestingSwitch": "Testando troca…",
+      "uiTestPassed": "Teste concluído",
+      "uiTestIncomplete": "Teste incompleto",
+      "uiUnknownCause": "Causa desconhecida",
+      "uiCleared": "Limpo",
+      "uiModelButtonMissing": "Botão de modelo ausente",
+      "uiModelButtonUnavailable": "Botão indisponível",
+      "uiCancelledOrUserTookOver": "Cancelado ou intervenção manual",
+      "uiModelMenuDidNotOpen": "Menu de modelos não abriu",
+      "uiModelMissing": "Modelo ausente",
+      "uiModelNotAppliedYet": "Modelo ainda não aplicado",
+      "uiModelSwitchPending": "Troca em andamento",
+      "uiCannotReopenModelMenu": "Falha ao reabrir o menu",
+      "uiReasoningMenuMissing": "Menu de raciocínio ausente",
+      "uiCannotOpenReasoningSubmenu": "Falha ao abrir submenu",
+      "uiLevelMissing": "Nível ausente",
+      "uiLevelNotAppliedYet": "Nível ainda não aplicado",
+      "uiSwitchStopped": "Troca interrompida",
+      "uiToolUnavailable": "Ferramenta indisponível",
+      "uiWrongAccountCheckTheCurrent": "Conta incorreta. Confira a atual.",
+      "uiSwitchIncomplete": "Troca incompleta",
+      "uiScanningTestLater": "Buscando. Teste depois.",
+      "uiHighReasoning": "Raciocínio alto",
+      "uiMainModel": "Modelo principal",
+      "uiPreset": "Perfil",
+      "uiChatInputMissing": "Entrada do chat ausente",
+      "uiSwitchManuallyOrWait": "Troque manualmente ou aguarde",
+      "uiChatUnavailableOrUserTook": "Chat indisponível ou intervenção",
+      "uiPageChangedSwitchInterrupted": "Página alterada. Troca interrompida.",
+      "uiModelOutsidePresets": "Modelo fora dos perfis",
+      "uiSwitchWith": "Trocar com",
+      "uiExtensionAlertFailed": "Falha no aviso da extensão",
+      "uiSentViaExtension": "Enviado pela extensão",
+      "uiUnknownError": "Erro desconhecido",
+      "uiExtensionAlertsUnavailable": "Avisos da extensão indisponíveis",
+      "uiNotificationFailed": "Falha na notificação",
+      "uiBrowserNotificationsUnsupported": "Navegador sem suporte a notificações",
+      "uiSentViaBrowser": "Enviado pelo navegador",
+      "uiBrowserError": "Erro do navegador",
+      "uiBlockedByBrowser": "Bloqueado pelo navegador",
+      "uiClickTestNotificationToGrant": "Clique em Testar aviso para permitir",
+      "uiGeminiReplyReady": "Resposta do Gemini pronta",
+      "uiClickToView": "Clique para ver",
+      "uiFinishRecordingBeforePreviewing": "Termine a gravação primeiro",
+      "uiNoVisibleWaveformOrEditor": "Sem onda ou editor visível",
+      "uiLanguage": "Idioma",
+      "uiAutoPageOrSystem": "Auto (página ou sistema)",
+      "sampleAction": "Prévia",
+      "sampleTitle": "Exemplo",
+      "sampleExit": "Voltar",
+      "sampleBase": "Início",
+      "sampleReset": "Reinício"
     },
-    ru: {
-      session: 'Сеанс',
-      weekly: 'Неделя',
-      usedSuffix: 'использовано',
-      usedWord: 'Использовано',
-      remainingWord: 'Осталось',
-      usedBasis: 'Использовано',
-      remainingBasis: 'Осталось',
-      seen: 'просмотрено',
-      refreshTitle: 'Обновить сейчас',
-      loading: 'Загрузка лимитов…',
-      updatedNow: 'Только что обновлено',
-      resetsAt: 'Сброс в {time}',
-      resetsOn: 'Сброс {day} в {time}',
-      glowColor: 'Цвет свечения',
-      glowBlue: 'Синий',
-      glowRed: 'Красный',
-      glowYellow: 'Жёлтый',
-      glowGreen: 'Зелёный',
-      inputBlur: 'Размытие поля',
-      inputFeather: 'Растушёвка',
-      tabAppearance: 'Внешний вид',
-      tabGlowInput: 'Свет и поле',
-      tabFeatures: 'Функции',
-      tabAccounts: 'Аккаунты',
-      displayModeTitle: 'Режим квоты',
-      cleanLinksTitle: 'Прямые ссылки',
-      cleanLinksDesc: 'Убирать обёртки редиректов у внешних ссылок',
-    },
+    "ru": {
+      "session": "Сеанс",
+      "weekly": "Неделя",
+      "usedSuffix": "использовано",
+      "usedWord": "Использовано",
+      "remainingWord": "Осталось",
+      "usedBasis": "Использовано",
+      "remainingBasis": "Осталось",
+      "seen": "просмотрено",
+      "refreshTitle": "Обновить сейчас",
+      "loading": "Загрузка лимитов…",
+      "updatedNow": "Только что обновлено",
+      "resetsAt": "Сброс в {time}",
+      "resetsOn": "Сброс {day} в {time}",
+      "glowColor": "Цвет свечения",
+      "glowBlue": "Синий",
+      "glowRed": "Красный",
+      "glowYellow": "Жёлтый",
+      "glowGreen": "Зелёный",
+      "inputBlur": "Размытие поля",
+      "inputFeather": "Растушёвка",
+      "tabAppearance": "Внешний вид",
+      "tabGlowInput": "Свет и поле",
+      "tabFeatures": "Функции",
+      "tabAccounts": "Аккаунты",
+      "displayModeTitle": "Режим квоты",
+      "cleanLinksTitle": "Прямые ссылки",
+      "cleanLinksDesc": "Убирать обёртки редиректов у внешних ссылок",
+      "uiBarSpeed": "Скорость шкалы",
+      "uiTrailDelay": "Задержка следа",
+      "uiTrailFade": "Затухание следа",
+      "uiDigitSpeed": "Скорость цифр",
+      "uiHintDuration": "Время подсказки",
+      "uiSingleFillOpacity": "Непрозрачность одного",
+      "uiGroupFillOpacity": "Непрозрачность группы",
+      "uiFillDepth": "Глубина",
+      "uiSaturation": "Насыщенность",
+      "uiLineButtonInset": "Отступ кнопки линии",
+      "uiHigh": "Высокий",
+      "uiMedium": "Средний",
+      "uiLow": "Низкий",
+      "uiPurple": "Фиолетовый",
+      "uiCyan": "Голубой",
+      "uiOrange": "Оранжевый",
+      "uiGray": "Серый",
+      "uiRecordedUsage": "Суммарный расход",
+      "uiUpTo500RecordsPer": "До 500 записей на аккаунт за 30 дней. Рост одного или обоих показателей считается одним ходом.",
+      "uiAccount": "Аккаунт",
+      "ui5H": "5 ч",
+      "uiTurns": "Ходы",
+      "uiThisAccount": "Этот аккаунт",
+      "uiTotal": "Итого",
+      "ui5HSession": "Сеанс 5 ч",
+      "uiWeeklyQuota": "Лимит недели",
+      "uiHistory": "История",
+      "uiHistoryStartsWithTheNext": "История появится после успешного чтения.",
+      "uiLast": "За",
+      "uiTimeRange": "Период",
+      "ui5HCycle": "Цикл 5 ч",
+      "uiToday": "Сегодня",
+      "uiAll": "Все",
+      "uiChartType": "Тип графика",
+      "uiLine": "Линия",
+      "uiBars": "Столбцы",
+      "uiPrevious5HCycle": "Предыдущий цикл 5 ч",
+      "uiNext5HCycle": "Следующий цикл 5 ч",
+      "uiRestore": "Восстановить",
+      "uiEnlarge": "Увеличить",
+      "uiTurn0": "Ход {0}",
+      "uiScrollToAdjust": "Настройка колёсиком",
+      "uiShowMore": "Ещё",
+      "uiCollapse": "Свернуть",
+      "uiNoDataZoomOrChange": "Нет данных. Смените масштаб или период.",
+      "uiExport": "Экспорт",
+      "uiClearAll": "Очистить всё",
+      "uiClearAccount": "Очистить историю",
+      "uiPermanentlyDeleteHistoryFor0": "Навсегда удалить историю {0}?",
+      "uiMultiple": "Несколько",
+      "uiSingle": "Один",
+      "uiViewHistory": "Открыть историю",
+      "uiShowAccountDetails": "Сведения об аккаунтах",
+      "uiCheckGeminiRetryIn0": "Проверка или ограничение. Проверьте Gemini и повторите через ~{0} мин.",
+      "uiRequestFailed": "Ошибка запроса",
+      "uiWrongAccountPathCheckSignin": "Неверный путь. Проверьте вход.",
+      "uiNoValidQuota": "Лимит не найден",
+      "uiNoChangeInTwoChecks": "Два замера без изменений после ответа",
+      "uiQuotaRequestTimedOut": "Время ожидания истекло",
+      "uiNetworkOrParsingError": "Ошибка сети или разбора",
+      "uiQuotaRequestIncomplete": "Запрос не завершён",
+      "ui0TurnsLeft": "Осталось ~{0} ходов",
+      "uiTooFewSamplesUsingWindow": "Мало данных, среднее за период",
+      "ui0turn12Samples": "~{0}%/ход · {1} (замеров {2})",
+      "uiRefresh": "Обновить",
+      "uiRefreshVisibleAccounts": "Обновить видимые аккаунты",
+      "uiRefreshed": "Обновлено",
+      "uiSettings": "Настройки",
+      "uiAccountsLimits": "Аккаунты и лимиты",
+      "uiRemainingShowUsed": "Остаток · показать расход",
+      "uiUsedShowRemaining": "Расход · показать остаток",
+      "uiBackToAccounts": "К аккаунтам",
+      "uiAwaitingQuota": "Ожидание лимита",
+      "uiUntilReset": "до сброса",
+      "uiLimitReached": "Лимит исчерпан",
+      "uiundefinedRefreshDue": "↻ Пора обновить",
+      "uiUntilAvailable": "до восстановления",
+      "uiLowQuota": "Мало осталось",
+      "uiNoReading": "Нет данных",
+      "uiReset": "Сброс",
+      "uiCurrent": "Текущий",
+      "uiInUse": "Используется",
+      "ui5HLimit": "Лимит 5 ч",
+      "uiWeeklyLimit": "Лимит недели",
+      "uiTimeUnknown": "Время неизвестно",
+      "uiNotSynced": "Нет синхронизации",
+      "uiNeed2Increases": "Нужно ≥2 приростов",
+      "uiSessionReset": "Сброс сеанса",
+      "uiWeeklyReset": "Сброс недели",
+      "uiLastSync": "Синхронизация",
+      "uiPerTurn": "За ход",
+      "uiAllAccountsHiddenEnableThem": "Все аккаунты скрыты. Включите их в настройках.",
+      "uiSortAccounts": "Сортировка",
+      "uiSmart": "Авто",
+      "uiEarliestResetFirstWith10": "Сначала ближайший сброс при остатке ≥10%, затем остальные",
+      "uiManual": "Вручную",
+      "uiUseDragOrderFromAccounts": "Порядок из списка аккаунтов",
+      "uiPriority": "Приоритет",
+      "uiAccounts": "Аккаунты",
+      "uiSettingsSections": "Разделы настроек",
+      "uiDecrease": "Уменьшить",
+      "uiIncrease": "Увеличить",
+      "uiAppearance": "Внешний вид",
+      "uiTheme": "Тема",
+      "uiNative": "Системная",
+      "uiMatchGeminiTheme": "Как в Gemini",
+      "uiProGlow": "Сияние Pro",
+      "uiFrostedGlassInLightAnd": "Матовое стекло в обеих темах",
+      "uiAvatarFrame": "Рамка аватара",
+      "uiFourColors": "Четыре цвета",
+      "uiListStyle": "Вид списка",
+      "uiPills": "Капсулы",
+      "uiRings": "Кольца",
+      "uiAlwaysShowWeeklyReset": "Всегда показывать сброс недели",
+      "uiShowBothCountdownsInEach": "Оба таймера в каждой строке",
+      "uiHideWeeklyQuota": "Скрыть лимит недели",
+      "uiHideWeeklyBarAndColumn": "Скрывает шкалу и столбец. Учёт и экспорт сохраняются.",
+      "uiDetailsOnHover": "Подробности при наведении",
+      "uiShowResetTimesAndPerturn": "Время сброса и оценка за ход",
+      "uiChartAndLayout": "График и макет",
+      "uiRestoreDefaults": "По умолчанию",
+      "uiResetChartAndLayout": "Сбросить график и макет",
+      "uiBarAnimation": "Анимация шкалы",
+      "uiAnimationStyle": "Вид анимации",
+      "uiNormal": "Обычный",
+      "uiGrayTrailPausesThenShrinks": "Серый след с паузой и сжатием",
+      "uiHealthBar": "Здоровье",
+      "uiRedTrailPausesThenShrinks": "Красный след с паузой и сжатием",
+      "uiPreviewDecreasingBalance": "Просмотр убывания",
+      "uiPreviewRisingUsage": "Просмотр роста",
+      "uiPreview": "Просмотр",
+      "uiInputAndProEffects": "Ввод и эффекты Pro",
+      "uiSwitchToProGlowTo": "Включите «Сияние Pro» для применения.",
+      "uiProInputStyle": "Стиль ввода Pro",
+      "uiMatchGlassAndLowerGlow": "Стекло и нижняя подсветка в тон теме",
+      "uiVoiceEffects": "Эффекты голоса",
+      "uiProRecordingWaves": "Волны записи Pro",
+      "uiReplaceTheWaveformWithBlue": "Заменить сигнал сине-фиолетовыми волнами",
+      "uiPreviewWavesFor35S": "Просмотр волн в поле ввода 3,5 с",
+      "uiPreviewGlow": "Проверить свечение",
+      "uiDisplayAndInteraction": "Экран и управление",
+      "uiSendWithCtrlEnter": "Отправка по Ctrl+Enter",
+      "uiEnterAddsALineCtrlEnter": "Enter для новой строки, Ctrl+Enter для отправки",
+      "uiNotifications": "Уведомления",
+      "uiBackgroundReplyAlert": "Ответ в фоне",
+      "uiWhenAwayClickTheAlert": "Нажмите уведомление, чтобы вернуться из другого окна",
+      "uiTestNotification": "Тест уведомления",
+      "uiTestSystemNotificationsNow": "Проверить системные уведомления",
+      "uiTestingNotifications": "Проверка уведомлений…",
+      "uiClickToReturnToThis": "Нажмите для возврата на вкладку",
+      "uiModelAndReasoningLock": "Фиксация модели и глубины анализа",
+      "uiDragAccountsToReorderPriority": "Перетащите для смены приоритета.",
+      "uiAccountIndexEg4": "Номер аккаунта (напр. 4)",
+      "uiNewAccountIndex": "Новый номер",
+      "uiAdd": "Добавить",
+      "uiEnterAValidIndexEg": "Введите верный номер (напр. 4).",
+      "uiAccountAlreadyListed": "Аккаунт уже в списке.",
+      "uiCurrentAccount": "Текущий аккаунт",
+      "uiPath": "Путь",
+      "uiChartColor": "Цвет графика",
+      "uiSetChartAndHistoryMarker": "Цвет графика и точек истории",
+      "uiChooseColor": "Выбор цвета",
+      "uiViewQuota": "Смотреть лимит",
+      "uiRemove": "Удалить",
+      "uiRefreshingAccounts": "Обновление аккаунтов…",
+      "uiSomeAccountsAreOutOf": "Не все аккаунты обновлены",
+      "uiSomeUpdatesFailedTryLater": "Частичный сбой. Повторите позже.",
+      "uiClose": "Закрыть",
+      "uiCustomModel": "Своя модель",
+      "uiNoListTypeManually": "Нет списка. Введите вручную.",
+      "uiLevelsFound": "Найденные уровни",
+      "uiPageModels": "Модели страницы",
+      "uiScanStopped": "Поиск остановлен",
+      "uiNoMenuTypeManually": "Нет меню. Введите вручную.",
+      "uiNoAvailableModels": "Нет доступных моделей",
+      "uiModelsFound": "Найдено моделей",
+      "uiScanIncompleteTypeManually": "Поиск не завершён. Введите вручную.",
+      "uiEitherPresetIsValid": "Подходит любой профиль",
+      "uiRecordShortcut": "Записать сочетание",
+      "uiShortcutAlreadyUsedPickAnother": "Сочетание занято. Выберите другое.",
+      "uiCancelRecording": "Отменить запись",
+      "uiPressKeysEscCancels": "Нажмите клавиши · Esc отменяет",
+      "uiKey": "Клавиша",
+      "uiCheckAndSwitchTwoPresets": "Проверка и смена двух профилей",
+      "uiStarsForHighReasoning": "Звёзды при глубоком анализе",
+      "uiTurningOffKeepsPurpleAnd": "Без звёзд сохраняются фиолетовый цвет и шкалы",
+      "uiShortcut": "Сочетание",
+      "uiLeaveBlankForOneModel": "Для одной модели оставьте пустым",
+      "uiModelName": "Название модели",
+      "uiRescan": "Повторить поиск",
+      "uiModel": "Модель",
+      "uiReasoningLevel": "Глубина анализа",
+      "uiUnlocked": "Свободно",
+      "uiUseCurrent": "Взять текущую",
+      "uiTestNow": "Проверить",
+      "uiClear": "Очистить",
+      "uiCannotLock": "Фиксация запрещена",
+      "uiSet": "Задано",
+      "uiNotSet": "Не задано",
+      "uiChooseASpecificModelAuto": "Выберите конкретную модель. Авто нельзя закрепить.",
+      "uiReadingModelMenu": "Чтение меню…",
+      "uiCaptured": "Получено",
+      "uiSetAModelFirst": "Сначала задайте модель",
+      "uiTestingSwitch": "Проверка переключения…",
+      "uiTestPassed": "Проверка пройдена",
+      "uiTestIncomplete": "Проверка не завершена",
+      "uiUnknownCause": "Причина неизвестна",
+      "uiCleared": "Очищено",
+      "uiModelButtonMissing": "Нет кнопки модели",
+      "uiModelButtonUnavailable": "Кнопка модели недоступна",
+      "uiCancelledOrUserTookOver": "Отмена или вмешательство пользователя",
+      "uiModelMenuDidNotOpen": "Меню моделей не открылось",
+      "uiModelMissing": "Нет модели",
+      "uiModelNotAppliedYet": "Модель ещё не применена",
+      "uiModelSwitchPending": "Переключение идёт",
+      "uiCannotReopenModelMenu": "Меню не открылось повторно",
+      "uiReasoningMenuMissing": "Нет меню анализа",
+      "uiCannotOpenReasoningSubmenu": "Подменю анализа не открылось",
+      "uiLevelMissing": "Нет уровня",
+      "uiLevelNotAppliedYet": "Уровень ещё не применён",
+      "uiSwitchStopped": "Переключение остановлено",
+      "uiToolUnavailable": "Инструмент недоступен",
+      "uiWrongAccountCheckTheCurrent": "Проверьте выбранный аккаунт.",
+      "uiSwitchIncomplete": "Переключение не завершено",
+      "uiScanningTestLater": "Идёт поиск. Проверьте позже.",
+      "uiHighReasoning": "Глубокий анализ",
+      "uiMainModel": "Основная модель",
+      "uiPreset": "Профиль",
+      "uiChatInputMissing": "Поле ввода не найдено",
+      "uiSwitchManuallyOrWait": "Переключите вручную или подождите",
+      "uiChatUnavailableOrUserTook": "Чат недоступен или вмешался пользователь",
+      "uiPageChangedSwitchInterrupted": "Страница изменилась. Переключение прервано.",
+      "uiModelOutsidePresets": "Модель вне профилей",
+      "uiSwitchWith": "Переключить",
+      "uiExtensionAlertFailed": "Сбой уведомления расширения",
+      "uiSentViaExtension": "Отправлено расширением",
+      "uiUnknownError": "Неизвестная ошибка",
+      "uiExtensionAlertsUnavailable": "Уведомления расширения недоступны",
+      "uiNotificationFailed": "Сбой уведомления",
+      "uiBrowserNotificationsUnsupported": "Браузер не поддерживает уведомления",
+      "uiSentViaBrowser": "Отправлено браузером",
+      "uiBrowserError": "Ошибка браузера",
+      "uiBlockedByBrowser": "Отклонено браузером",
+      "uiClickTestNotificationToGrant": "Для разрешения нажмите «Тест уведомления»",
+      "uiGeminiReplyReady": "Ответ Gemini готов",
+      "uiClickToView": "Нажмите для просмотра",
+      "uiFinishRecordingBeforePreviewing": "Сначала завершите запись",
+      "uiNoVisibleWaveformOrEditor": "Не видно волны или поля ввода",
+      "uiLanguage": "Язык",
+      "uiAutoPageOrSystem": "Авто (страница или система)",
+      "sampleAction": "Пример",
+      "sampleTitle": "Пример",
+      "sampleExit": "Назад",
+      "sampleBase": "Начало",
+      "sampleReset": "Сброс"
+    }
   };
 
+  const languageNames = {zh:'简体中文','zh-TW':'繁體中文',en:'English',es:'Español',ja:'日本語',ko:'한국어',fr:'Français',de:'Deutsch',pt:'Português',ru:'Русский'};
+  function normalizeLanguage(value){
+    return typeof value==='string' && Object.hasOwn(languageNames,value) ? value : 'auto';
+  }
+  function displayTier(value){
+    const key={'高':'uiHigh','中':'uiMedium','低':'uiLow'}[value];
+    return key ? translate(key) : value;
+  }
+  function displayModelLabel(text){
+    return String(text).replace(/(^|s)(高|中|低)$/,(_,space,tier)=>space+displayTier(tier));
+  }
+
   const LOCALE_MAP = {
-    'zh-CN': 'zh-CN',
+    'zh': 'zh-CN',
     'zh-TW': 'zh-TW',
     en: 'en-GB',
     es: 'es-ES',
@@ -630,6 +3193,7 @@
    * param {Document} [doc=document]
    */
   function detectLang(doc) {
+    if (!doc && preferences.language !== 'auto') return preferences.language;
     const targetDoc = doc || document;
     const rawLang =
       targetDoc.documentElement?.lang ||
@@ -638,16 +3202,16 @@
       '';
     const normalized = rawLang.toLowerCase().replace(/_/g, '-');
     if (/^zh(?:-|$)/.test(normalized)) {
-      return /^zh-(?:tw|hk|mo|hant)(?:-|$)/.test(normalized) ? 'zh-TW' : 'zh-CN';
+      return /^zh-(?:tw|hk|mo|hant)(?:-|$)/.test(normalized) ? 'zh-TW' : 'zh';
     }
     const baseLang = normalized.split('-')[0];
     return Object.hasOwn(I18N, baseLang) ? baseLang : 'en';
   }
 
   /** 读取当前语言对应的文案键。 */
-  function translate(key) {
-    const lang = usageState.lang || detectLang();
-    return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  function translate(key, ...values) {
+    const lang = detectLang();
+    return (I18N[lang]?.[key] || I18N.en[key] || key).replace(/\{(\d+)\}/g, (m,i)=>values[i] ?? m);
   }
 
   /** 数值夹紧到指定区间。 */
@@ -781,6 +3345,7 @@
     for (const key of Object.keys(saved || {})) {
       if (Object.hasOwn(merged,key) || /^viewu[0-9]+$/.test(key)) merged[key]=saved[key];
     }
+    merged.language=normalizeLanguage(merged.language);
     Object.assign(merged,normalizedTimings({
       ...saved,barMs:saved?.barMs ?? saved?.motionTicks*100,
       badgeMs:saved?.badgeMs ?? saved?.deltaHoldSec*1000
@@ -866,6 +3431,7 @@
   /** 持久化偏好设置 */
   function savePreferences() {
     const nextPayload = normalizedTimings(preferences);
+    nextPayload.language=normalizeLanguage(preferences.language);
     Object.assign(nextPayload,chartPreferences(preferences));
     nextPayload.avatarFrame=preferences.avatarFrame;
     nextPayload.displayMode = preferences.displayMode;
@@ -1428,14 +3994,14 @@
 
   // 色彩优先读取用户自定义槽位色，未设置时回退固定槽位色（第五个及以后自适应黑白灰）。
   const SLOT_COLOR_PRESETS = [
-    ['#4285F4', '蓝'],
-    ['#EA4335', '红'],
-    ['#FBBC04', '黄'],
-    ['#34A853', '绿'],
-    ['#A855F7', '紫'],
-    ['#06B6D4', '青'],
-    ['#F97316', '橙'],
-    ['#8E929B', '灰'],
+    ['#4285F4', ("glowBlue")],
+    ['#EA4335', ("glowRed")],
+    ['#FBBC04', ("glowYellow")],
+    ['#34A853', ("glowGreen")],
+    ['#A855F7', ("uiPurple")],
+    ['#06B6D4', ("uiCyan")],
+    ['#F97316', ("uiOrange")],
+    ['#8E929B', ("uiGray")],
   ];
   function historySlotColor(slot) {
     const id = slot === 'default' ? 'u0' : slot;
@@ -1449,10 +4015,10 @@
   const historySlots=()=>[...new Set([currentSlot,...preferences.accountPool].map(s=>s==='default'?'u0':s))];
   function buildUsageLegend(dataset) {
     const table=createElement('table','gmh-usage-legend');
-    const caption=createElement('caption','','保留期内累计消耗');
-    caption.title='最近 30 天内每号最多 500 条。每次观测到额度上涨计一轮，两池同步上涨只计一次。';
+    const caption=createElement('caption','',(translate('uiRecordedUsage')));
+    caption.title=(translate('uiUpTo500RecordsPer'));
     const head=table.createTHead().insertRow();
-    for(const text of ['账号','5 小时','每周','轮次']) {
+    for(const text of [(translate('uiAccount')),(translate('ui5H')),(translate('weekly')),(translate('uiTurns'))]) {
       const th=createElement('th','',text);
       th.scope='col';
       head.append(th);
@@ -1481,9 +4047,9 @@
         for(const field of Object.keys(total)) total[field]+=summary[field];
       }
       const color=historySlotColor(slot);
-      addRow(body,displaySlot(slot)+(slot===canonical(currentSlot)?' · 本号':''),summary,color);
+      addRow(body,displaySlot(slot)+(slot===canonical(currentSlot)?(' · '+translate('uiThisAccount')):''),summary,color);
     }
-    addRow(table.createTFoot(),'合计',count?total:null);
+    addRow(table.createTFoot(),(translate('uiTotal')),count?total:null);
     table.prepend(caption);
     return table;
   }
@@ -1506,16 +4072,11 @@
   }
 
   function historyTitle(key) {
-    return (key === 'cur' ? '5 小时会话' : '每周额度') + '使用历史';
+    return (key === 'cur' ? (translate('ui5HSession')) : (translate('uiWeeklyQuota'))) + ' · ' + (translate('uiHistory'));
   }
   function historyTip(key) {
     const label = translate(key === 'cur' ? 'session' : 'weekly');
-    const words = {
-      en:'View history', es:'Ver historial', ja:'履歴を表示', ko:'기록 보기',
-      fr:'Voir l’historique', de:'Verlauf anzeigen', id:'Lihat riwayat',
-      pt:'Ver histórico', ru:'Показать историю', 'zh-TW':'查看歷史用量', 'zh-CN':'查看历史额度',
-    };
-    return label + ' · ' + (words[detectLang()] || words.en);
+    return label + ' · ' + translate('uiViewHistory');
   }
   // 首次进入时沿用缓存的采集时间。过期快照和空读数不补造历史。
   function seedUsageHistory(slot, state) {
@@ -1523,20 +4084,8 @@
     recordUsageHistory(slot,{...state,at:state.at || Date.now()});
   }
 
-  const previewWords = {
-    'zh-CN':['预览示例','示例预览','返回实测','基线','重置'],
-    'zh-TW':['預覽範例','範例預覽','返回實測','基準','重設'],
-    en:['Preview','Sample','Exit preview','Base','Reset'],
-    es:['Ejemplo','Ejemplo','Volver','Inicio','Reinicio'],
-    ja:['プレビュー','サンプル','戻る','初期','リセット'],
-    ko:['예시 보기','예시','돌아가기','초기','초기화'],
-    fr:['Aperçu','Exemple','Retour','Début','Remise à zéro'],
-    de:['Vorschau','Beispiel','Zurück','Start','Reset'],
-    pt:['Prévia','Exemplo','Voltar','Início','Reinício'],
-    ru:['Пример','Пример','Назад','Начало','Сброс']
-  };
   function historyWords() {
-    return previewWords[detectLang()] || previewWords.en;
+    return ["sampleAction","sampleTitle","sampleExit","sampleBase","sampleReset"].map(key=>translate(key));
   }
   // 预览数组只传给绘图组件，导出与存储始终读取真实记录。
   function sampleHistory() {
@@ -1698,7 +4247,7 @@
     }
     allSamples.sort((a,b)=>a.at-b.at);
     if (!allSamples.length) {
-      card.append(createElement('p','gmh-empty-tip','暂无记录。下次成功读取额度时开始记录。'));
+      card.append(createElement('p','gmh-empty-tip',(translate('uiHistoryStartsWithTheNext'))));
       return card;
     }
     const nowMs=Date.now();
@@ -1759,11 +4308,11 @@
     card.dataset.chartHours=String(chartHours);
     card.dataset.cycleOffset=String(safeOffset);
 
-    const hoursLabel='近 '+formatChartHoursLabel(chartHours);
+    const hoursLabel=(translate('uiLast')+' ')+formatChartHoursLabel(chartHours);
     const rangeSeg=createElement('div','gmh-seg-ctrl gmh-range-seg');
     rangeSeg.setAttribute('role','group');
-    rangeSeg.setAttribute('aria-label','历史时间范围');
-    for(const [rk,labelText] of [['cycle5h','5h 轮次'],['hours',hoursLabel],['today','今日'],['all','全部']]){
+    rangeSeg.setAttribute('aria-label',(translate('uiTimeRange')));
+    for(const [rk,labelText] of [['cycle5h',(translate('ui5HCycle'))],['hours',hoursLabel],['today',(translate('uiToday'))],['all',(translate('uiAll'))]]){
       const rb=createElement('button','',labelText);
       rb.type='button';
       rb.setAttribute('data-range',rk);
@@ -1782,8 +4331,8 @@
     const chartType = preferences.chartType === 'bar' ? 'bar' : 'line';
     const chartTypeSeg=createElement('div','gmh-seg-ctrl gmh-range-seg gmh-chart-type-seg');
     chartTypeSeg.setAttribute('role','group');
-    chartTypeSeg.setAttribute('aria-label','图表类型');
-    for(const [ct,labelText] of [['line','折线'],['bar','柱状']]){
+    chartTypeSeg.setAttribute('aria-label',(translate('uiChartType')));
+    for(const [ct,labelText] of [['line',(translate('uiLine'))],['bar',(translate('uiBars'))]]){
       const cb=createElement('button','',labelText);
       cb.type='button';
       cb.setAttribute('data-chart-type',ct);
@@ -1809,7 +4358,7 @@
       const nav=createElement('div','gmh-cycle-nav');
       const prevBtn=createElement('button','gmh-cycle-btn','‹');
       prevBtn.type='button';
-      prevBtn.title='上一 5h 轮次';
+      prevBtn.title=(translate('uiPrevious5HCycle'));
       prevBtn.setAttribute('aria-label',prevBtn.title);
       prevBtn.setAttribute('data-cycle-nav','prev');
       prevBtn.disabled=safeOffset<=minCycleOffset;
@@ -1825,7 +4374,7 @@
         fmtC(cycleStart)+'–'+new Date(cycleEnd).toTimeString().slice(0,5));
       const nextBtn=createElement('button','gmh-cycle-btn','›');
       nextBtn.type='button';
-      nextBtn.title='下一 5h 轮次';
+      nextBtn.title=(translate('uiNext5HCycle'));
       nextBtn.setAttribute('aria-label',nextBtn.title);
       nextBtn.setAttribute('data-cycle-nav','next');
       nextBtn.disabled=safeOffset>=0;
@@ -1839,7 +4388,7 @@
 
     if(!detailed && popoverEl){
       const expandBtn=createElement('button','gmh-text-btn gmh-history-expand',
-        popoverEl.classList.contains('is-chart-expanded')?'还原':'放大视图');
+        popoverEl.classList.contains('is-chart-expanded')?(translate('uiRestore')):(translate('uiEnlarge')));
       expandBtn.type='button';
       expandBtn.dataset.action='toggle-expand-chart';
       expandBtn.setAttribute('aria-pressed',String(popoverEl.classList.contains('is-chart-expanded')));
@@ -1875,13 +4424,13 @@
     if(wheelNotice){
       setTimeout(()=>{if(wheelToast.isConnected)wheelToast.hidden=true},1400);
     }
-    const roundLabel=p=>p.reset?words[4]:p.round?'第 '+p.round+' 轮':words[3];
+    const roundLabel=p=>p.reset?words[4]:p.round?translate('uiTurn0', p.round):words[3];
     const changeText=p=>(p.change>0?'+':'')+p.change+'%';
     const describe=(p,full=false)=>{
       const date=new Date(p.at);
       const time=full?date.toLocaleString():[date.getMonth()+1,date.getDate()].join('/')+' '+
         date.toTimeString().slice(0,5);
-      return (multi?displaySlot(p.slot)+' · ':'')+time+' · '+roundLabel(p)+' · '+mode+' '+p.value+'% · '+changeText(p)+(p.model?' · '+p.model:'');
+      return (multi?displaySlot(p.slot)+' · ':'')+time+' · '+roundLabel(p)+' · '+mode+' '+p.value+'% · '+changeText(p)+(p.model?' · '+displayModelLabel(p.model):'');
     };
     const yAt=v=>yBase-v*plotH/100;
     for (const pct of [0,25,50,75,100]) {
@@ -1952,12 +4501,12 @@
           preferences.chartRangeMode='hours';
           preferences.chartHours=nextH;
           savePreferences();
-          rebuild(preview,'hours',0,'近 '+formatChartHoursLabel(nextH)+' · 滚轮调节');
+          rebuild(preview,'hours',0,(translate('uiLast')+' ')+formatChartHoursLabel(nextH)+(' · '+translate('uiScrollToAdjust')));
         }else if(idx>0){
           const nextH=CHART_HOUR_STEPS[idx-1];
           preferences.chartHours=nextH;
           savePreferences();
-          rebuild(preview,'hours',0,'近 '+formatChartHoursLabel(nextH)+' · 滚轮调节');
+          rebuild(preview,'hours',0,(translate('uiLast')+' ')+formatChartHoursLabel(nextH)+(' · '+translate('uiScrollToAdjust')));
         }
       }else{
         if(effectiveRange==='all')return;
@@ -1966,16 +4515,16 @@
           preferences.chartRangeMode='hours';
           preferences.chartHours=nextH;
           savePreferences();
-          rebuild(preview,'hours',0,'近 '+formatChartHoursLabel(nextH)+' · 滚轮调节');
+          rebuild(preview,'hours',0,(translate('uiLast')+' ')+formatChartHoursLabel(nextH)+(' · '+translate('uiScrollToAdjust')));
         }else if(idx<CHART_HOUR_STEPS.length-1){
           const nextH=CHART_HOUR_STEPS[idx+1];
           preferences.chartHours=nextH;
           savePreferences();
-          rebuild(preview,'hours',0,'近 '+formatChartHoursLabel(nextH)+' · 滚轮调节');
+          rebuild(preview,'hours',0,(translate('uiLast')+' ')+formatChartHoursLabel(nextH)+(' · '+translate('uiScrollToAdjust')));
         }else{
           preferences.chartRangeMode='all';
           savePreferences();
-          rebuild(preview,'all',0,'全部 · 滚轮调节');
+          rebuild(preview,'all',0,(translate('uiAll')+' · '+translate('uiScrollToAdjust')));
         }
       }
     },{passive:false});
@@ -2112,7 +4661,7 @@
         const roundSpan=createElement('span','gmh-history-round'+(p.reset?' is-reset-label':''),roundLabel(p));
         roundModelPill.append(roundSpan);
         if(p.model){
-          const pill=createElement('span','gmh-model-pill',p.model);
+          const pill=createElement('span','gmh-model-pill',displayModelLabel(p.model));
           pill.setAttribute('data-tier',modelPillTier(p.model));
           roundModelPill.append(pill);
         }
@@ -2133,13 +4682,13 @@
     details(visible);
     if(typeof requestAnimationFrame==='function')requestAnimationFrame(syncHeadingGutter);
     if(recent.length>visible.length){
-      const more=createElement('button','gmh-text-btn gmh-history-more','展开更多');
+      const more=createElement('button','gmh-text-btn gmh-history-more',(translate('uiShowMore')));
       more.type='button';
       more.setAttribute('aria-expanded','false');
       more.onclick=()=>{
         const open=more.getAttribute('aria-expanded')!=='true';
         more.setAttribute('aria-expanded',String(open));
-        more.textContent=open?'收起':'展开更多';
+        more.textContent=open?(translate('uiCollapse')):(translate('uiShowMore'));
         list.replaceChildren();
         details(open?recent:visible);
         list.scrollTop=0;
@@ -2161,7 +4710,7 @@
     if(cycleNavEl)plot.append(cycleNavEl);
     if(!data.length){
       const emptyWrap=createElement('div','gmh-history-empty-wrap');
-      emptyWrap.append(createElement('p','gmh-empty-tip','当前时间段暂无记录，可滚轮放大或切换周期。'));
+      emptyWrap.append(createElement('p','gmh-empty-tip',(translate('uiNoDataZoomOrChange'))));
       card.append(plot,emptyWrap);
       return card;
     }
@@ -2210,7 +4759,7 @@
       controls.append(btn);
     }
     for(const format of ['csv','json']) {
-      action('导出 '+format.toUpperCase(),()=>{
+      action((translate('uiExport')+' ')+format.toUpperCase(),()=>{
         const url=URL.createObjectURL(new Blob([poolExport(slots,format)],{
           type:format==='csv'?'text/csv;charset=utf-8':'application/json',
         }));
@@ -2223,8 +4772,8 @@
         setTimeout(()=>URL.revokeObjectURL(url),1000);
       });
     }
-    action(slot==='all'?'清空全部':'清空本号',()=>{
-      if(!window.confirm('确定清空 '+slots.join('、')+' 的历史额度记录？此操作无法撤销。'))return;
+    action(slot==='all'?(translate('uiClearAll')):(translate('uiClearAccount')),()=>{
+      if(!window.confirm(translate('uiPermanentlyDeleteHistoryFor0', slots.join(', '))))return;
       for(const id of slots)writeGmJson(usageHistoryKey(id),[]);
       renderUnifiedPanel();
     });
@@ -2261,7 +4810,7 @@
           'stroke-width':1.8,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round'}));
       }
       svg.append(lines);
-      cell.append(svg,createElement('small','',multi?'多号':'单号'));
+      cell.append(svg,createElement('small','',multi?(translate('uiMultiple')):(translate('uiSingle'))));
       plots.append(cell);
     }
     const sample=createElement('span','gmh-chart-icon-sample');
@@ -2287,7 +4836,7 @@
     const clearHoverTimer=()=>{if(hoverTimer){clearTimeout(hoverTimer);hoverTimer=0}};
     if(link){
       top.append(link);
-      btn.title='查看 '+displaySlot(slot)+' 额度历史';
+      btn.title=(translate('uiViewHistory')+' ')+displaySlot(slot);
       btn.setAttribute('aria-label',btn.title);
       btn.append(chartIcon());
       const detail=link.querySelector('.gmh-account-detail-wrap');
@@ -2330,11 +4879,11 @@
       }
       btn.removeAttribute('title');
       const heading=createElement('span','gmh-total-heading');
-      heading.append(createElement('span','','累计消耗 · 会话 '+Number(cur.toFixed(2))+'% · 每周 '+
-        Number(week.toFixed(2))+'% · '+rounds+'\u00a0轮'));
+      heading.append(createElement('span','',(translate('uiTotal')+' · '+translate('session')+' ')+Number(cur.toFixed(2))+('% · '+translate('weekly')+' ')+
+        Number(week.toFixed(2))+'% · '+rounds+(' '+ translate('uiTurns'))));
       const pull=createElement('span','gmh-total-pull');
       pull.setAttribute('aria-hidden','true');
-      pull.append(createElement('span','','点击展开多号详情'));
+      pull.append(createElement('span','',(translate('uiShowAccountDetails'))));
       btn.append(heading,stack,pull);
       btn.addEventListener('mouseenter',()=>{
         clearHoverTimer();
@@ -2669,7 +5218,7 @@
     return Math.max(guardUntil,readThrottle('hold'));
   }
   function refreshGuardMessage(){
-    return '验证或限流保护中 · 约 '+Math.ceil((throttleEnd()-Date.now())/60000)+' 分钟后可刷新，请在官网核验';
+    return translate('uiCheckGeminiRetryIn0', Math.ceil((throttleEnd()-Date.now())/60000));
   }
   function refreshFailure(slot, message, selfCheck=false){
     refreshErrors.set(slot,message);
@@ -2732,14 +5281,14 @@
       const response=await fetch(path,{credentials:'same-origin',cache:'no-store',signal:ctrl.signal,redirect:'manual'});
       if([403,429].includes(response.status))return halt();
       if(response.type==='opaqueredirect'||response.redirected)return halt();
-      if(!response.ok)return fail('请求失败 · HTTP '+response.status);
+      if(!response.ok)return fail((translate('uiRequestFailed')+' · HTTP ')+response.status);
       const url=new URL(response.url||path,location.origin);
-      if(url.origin!==location.origin||url.pathname.replace(/\/$/,'')!==path)return fail('账号路径不符，请检查登录状态');
+      if(url.origin!==location.origin||url.pathname.replace(/\/$/,'')!==path)return fail((translate('uiWrongAccountPathCheckSignin')));
       const html=await response.text();
       if(/unusual traffic|异常流量|异常的流量|id=["']captcha-form|title>.*?not a robot/i.test(html) ||
         (!html.includes('GXU_')&&/recaptcha|人机验证|captcha/i.test(html)))return halt();
       const before=quotaSignature(slot);
-      if(!parsePoolsFromHtml(html,slot))return fail('未读到有效额度');
+      if(!parsePoolsFromHtml(html,slot))return fail((translate('uiNoValidQuota')));
       if(slot===currentSlot){
         trimCompletedTurns();
         if(before!==quotaSignature(slot)){
@@ -2748,13 +5297,13 @@
         }else if(!wasGenerating && completedTurns.length && ++unchangedAfterTurn>=2){
           completedTurns=[];
           unchangedAfterTurn=0;
-          return fail('回复完成后连续两次额度未变化');
+          return fail((translate('uiNoChangeInTwoChecks')));
         }
       }
       clearRefreshError(slot);
       return true;
     }catch(err){
-      return fail(ctrl.signal.aborted?'读取额度超时':'网络或额度解析失败');
+      return fail(ctrl.signal.aborted?(translate('uiQuotaRequestTimedOut')):(translate('uiNetworkOrParsingError')));
     }finally{clearTimeout(timer)}
   }
   function fetchUsageHtml(targetSlot=currentSlot,selfCheck=false){
@@ -2762,7 +5311,7 @@
     const task=()=>requestQuota(targetSlot,selfCheck);
     const promise=refreshQueue.then(()=>navigator.locks?.request
       ?navigator.locks.request('gmh-quota-fetch',task):task())
-      .catch(()=>refreshFailure(targetSlot,'额度请求未完成',selfCheck))
+      .catch(()=>refreshFailure(targetSlot,(translate('uiQuotaRequestIncomplete')),selfCheck))
       .finally(()=>inflightFetches.delete(targetSlot));
     refreshQueue=promise;
     inflightFetches.set(targetSlot,promise);
@@ -3044,7 +5593,7 @@
    */
   function resolveSlotIdentity(slotId) {
     const slotNumber = Number(slotId.slice(1));
-    const fallbackName = '账号 ' + (slotNumber + 1);
+    const fallbackName = (translate('uiAccount')+' ') + (slotNumber + 1);
     const profile = readGmJson(slotId + PROFILE_KEY_SUFFIX, {});
     const rawCandidate = preferences['name' + slotId] || (profile && profile.name);
     const displayName = cleanAccountName(rawCandidate, fallbackName);
@@ -3098,6 +5647,13 @@
   // 模块五：唯一统一 Shadow DOM 样式表（严禁重复追加或覆盖补丁）
 
   const SHADOW_STYLESHEET = `
+     .gmh-language {
+      min-width:0; max-width:65%; border:1px solid currentColor; border-radius:10px;
+      color:inherit; background:transparent; font:inherit; padding:5px 8px; cursor:pointer;
+    }
+    .gmh-language option { color:CanvasText; background:Canvas }
+    .gmh-pref-row .gmh-pref-title { overflow-wrap:anywhere; min-width:0 }
+    .gmh-settings-tabs .gmh-settings-tab { white-space:normal; overflow-wrap:anywhere; line-height:1.2; height:auto }
     /* 1. 宿主变量与双质感外观：默认「低调深灰」融入原生底栏，可选「Pro 徽章微光」冷靛内缘微光 */
     :host {
       color-scheme:inherit;
@@ -5225,7 +7781,7 @@
       }
       if(byModel.length>=MIN_BURN_SAMPLES){
         list=byModel.slice(-MAX_BURN_SAMPLES);
-        modelTag=[lockLabel(modelCtx.model),targetTier].filter(Boolean).join(' ');
+        modelTag=[lockLabel(modelCtx.model),displayTier(targetTier)].filter(Boolean).join(' ');
       } else {
         fellBackFromModel=true;
       }
@@ -5257,21 +7813,21 @@
     const avgLabel = Number(rawAvg.toFixed(1));
     const remainingPct = clamp(100 - currentUsedPct, 0, 100);
     const remainingTurns = remainingPct <= 0 ? 0 : Math.floor(remainingPct / rawAvg);
-    if(brief) return '约剩 '+remainingTurns+' 轮';
+    if(brief) return translate('ui0TurnsLeft', remainingTurns);
     const count = list.length;
-    const lang = usageState.lang || detectLang();
-    const fallbackLabel = fellBackFromModel
-      ? [lockLabel(modelCtx.model), targetTier].filter(Boolean).join(' ') + ' 样本不足，暂按窗口均值'
-      : '';
-    const prefix = modelTag ? modelTag + ' ' : fallbackLabel ? fallbackLabel : '';
 
-    if (lang === 'zh-TW') {
-      return prefix + (fallbackLabel ? '' : '近期約 ') + avgLabel + '%/輪 · 約剩 ' + remainingTurns + ' 輪（基於 ' + count + ' 次增量）';
-    }
-    if (lang === 'zh-CN') {
-      return prefix + (fallbackLabel ? '' : '近期约 ') + avgLabel + '%/轮 · 约剩 ' + remainingTurns + ' 轮（基于 ' + count + ' 次增量）';
-    }
-    return (modelTag ? modelTag + ' ' : '') + '~' + avgLabel + '%/turn · ~' + remainingTurns + ' turns left (' + count + ' samples)';
+    const fallbackLabel = fellBackFromModel
+      ? [lockLabel(modelCtx.model), displayTier(targetTier)].filter(Boolean).join(' ') + (' · '+translate('uiTooFewSamplesUsingWindow'))
+      : '';
+    return [modelTag || fallbackLabel, translate('ui0turn12Samples', avgLabel, translate('ui0TurnsLeft', remainingTurns), count)].filter(Boolean).join(' ');
+
+
+
+
+
+
+
+
   }
 
   /** 当前槽位底部胶囊悬停估算文本。 */
@@ -5629,7 +8185,7 @@
     const update=()=>{
       if(btn.hasAttribute('data-refresh-error') && throttleEnd()>Date.now()){
         btn.title=refreshGuardMessage();
-        btn.setAttribute('aria-label','刷新 · '+btn.title);
+        btn.setAttribute('aria-label',(translate('uiRefresh')+ ' · ')+btn.title);
       }
     };
     btn.addEventListener('pointerenter',update);
@@ -5641,7 +8197,7 @@
     btn.classList.remove('is-spinning');
     btn.setAttribute('aria-busy','false');
     btn.setAttribute('data-refresh-error','1');
-    btn.title=message;btn.setAttribute('aria-label','刷新 · '+message);
+    btn.title=message;btn.setAttribute('aria-label',(translate('uiRefresh')+ ' · ')+message);
     btn.replaceChildren(createIconSvg('close',18));
     const hold=throttleEnd()-Date.now();
     refreshRippleTimers.set(btn,setTimeout(()=>{
@@ -5659,7 +8215,7 @@
     btn.removeAttribute('data-refresh-state');
     if (btn.hasAttribute('data-refresh-error')||btn.querySelector('.gmh-svg-check')) {
       btn.removeAttribute('data-refresh-error');
-      btn.title=btn===btnRefresh?translate('refreshTitle'):'刷新全部已显示账号';
+      btn.title=btn===btnRefresh?translate('refreshTitle'):(translate('uiRefreshVisibleAccounts'));
       btn.setAttribute('aria-label',btn.title);
       btn.replaceChildren(createIconSvg('refresh', iconSize));
     }
@@ -5682,7 +8238,7 @@
     btn.replaceChildren(createIconSvg('check', iconSize));
     btn.classList.add('is-rippling');
     btn.setAttribute('data-refresh-state', 'done');
-    btn.title = '已刷新';
+    btn.title = (translate('uiRefreshed'));
 
     const timerId = setTimeout(() => {
       refreshRippleTimers.delete(btn);
@@ -5835,7 +8391,7 @@
       trigger?.setAttribute('aria-expanded',String(isPopoverOpen && !!historyView && trigger===activeTriggerBtn));
     }
     if (popoverTitleEl) {
-      popoverTitleEl.textContent = isManageMode ? '管理与设置' : historyView ? historyTitle(historyView) : '账号与额度';
+      popoverTitleEl.textContent = isManageMode ? (translate('uiSettings')) : historyView ? historyTitle(historyView) : (translate('uiAccountsLimits'));
       if(isManageMode) popoverTitleEl.append(createElement('small','gmh-version',VERSION));
       if(historyView) {
         const slotBadge = createElement('span', 'gmh-title-slot-badge');
@@ -5849,8 +8405,8 @@
     if (popoverModeBtn) {
       const rem = isRemainingMode();
       const modeTip = rem
-        ? '当前口径：剩余额度（点击切换为已用额度）'
-        : '当前口径：已用额度（点击切换为剩余额度）';
+        ? (translate('uiRemainingShowUsed'))
+        : (translate('uiUsedShowRemaining'));
       if(popoverModeBtn.dataset.mode!==preferences.displayMode)popoverModeBtn.replaceChildren(createModeIconSvg(preferences.displayMode,17));
       popoverModeBtn.setAttribute('data-mode', preferences.displayMode);
       popoverModeBtn.classList.toggle('is-alt', rem);
@@ -5862,7 +8418,7 @@
       popoverRefreshBtn.hidden = isManageMode || !!historyView;
     }
     if (popoverManageBtn) {
-      const manageTip = isManageMode ? '返回账号与额度列表' : '管理与设置';
+      const manageTip = isManageMode ? (translate('uiBackToAccounts')) : (translate('uiSettings'));
       popoverManageBtn.classList.toggle('is-active', isManageMode);
       popoverManageBtn.setAttribute('aria-pressed', String(isManageMode));
       popoverManageBtn.title = manageTip;
@@ -5965,7 +8521,7 @@
         earliestResetMs: Infinity,
         recoveryAtMs: Infinity,
         postRecoveryRem: -1,
-        subtitle: '待读取额度',
+        subtitle: (translate('uiAwaitingQuota')),
       };
     }
 
@@ -5990,7 +8546,7 @@
         earliestResetMs,weekResetMs,
         recoveryAtMs: 0,
         postRecoveryRem: weekRem,
-        subtitle: countdown ? countdown + ' 重置' : '',
+        subtitle: countdown ? countdown + (' '+translate('uiUntilReset')) : '',
       };
     }
 
@@ -6007,19 +8563,19 @@
 
     let subtitle;
     if (effectiveRem === 0) {
-      subtitle = '额度已满';
+      subtitle = (translate('uiLimitReached'));
       if (Number.isFinite(recoveryAtMs)) {
         subtitle =
           recoveryAtMs <= nowMs
-            ? '↻ 已到点待刷新'
-            : formatCountdown(recoveryAtMs, '') + ' 后恢复';
+            ? (translate('uiundefinedRefreshDue'))
+            : formatCountdown(recoveryAtMs, '') + (' '+translate('uiUntilAvailable'));
       }
     } else {
       subtitle = Number.isFinite(recoveryAtMs)
         ? (recoveryAtMs <= nowMs
-            ? '余量不足 · 待刷新'
-            : '余量不足 · ' + formatCountdown(recoveryAtMs, '') + ' 重置')
-        : '余量不足';
+            ? (translate('uiLowQuota')+' · ↻')
+            : (translate('uiLowQuota')+' · ') + formatCountdown(recoveryAtMs, '') + (' '+translate('uiUntilReset')))
+        : (translate('uiLowQuota'));
     }
 
     return {
@@ -6056,10 +8612,10 @@
 
   /** 构建单个账号额度项的悬停提示文案。 */
   function buildAccountMetricTitle(labelKey, usedPercent, resetAtMs) {
-    const quotaPart = usedPercent == null ? '暂无读数' : formatQuotaText(usedPercent);
+    const quotaPart = usedPercent == null ? (translate('uiNoReading')) : formatQuotaText(usedPercent);
     const resetPart =
       Number.isFinite(resetAtMs) && resetAtMs > Date.now()
-        ? ' · 重置 ' + formatShortDateTime(resetAtMs)
+        ? (' · '+translate('uiReset')+ ' · ') + formatShortDateTime(resetAtMs)
         : '';
     return translate(labelKey) + ' ' + quotaPart + resetPart;
   }
@@ -6096,35 +8652,35 @@
    */
   function buildAccountSubtitleText(row, metrics, isCurrent) {
     if (metrics.tier === 2) {
-      return isCurrent ? '当前 · 待读取额度' : '待读取额度';
+      return isCurrent ? (translate('uiCurrent')+' · '+translate('uiAwaitingQuota')) : (translate('uiAwaitingQuota'));
     }
 
     const curCd = formatCountdown(row.data.curResetAt, row.data.curReset);
     if (preferences.showWeeklyReset !== true) {
       if (metrics.tier === 1) {
-        return isCurrent ? '当前 · ' + metrics.subtitle : metrics.subtitle || '额度已满';
+        return isCurrent ? (translate('uiCurrent')+ ' · ') + metrics.subtitle : metrics.subtitle || (translate('uiLimitReached'));
       }
-      if (isCurrent) return curCd ? '当前 · ' + curCd : '当前使用中';
-      return curCd ? curCd + ' 重置' : metrics.subtitle || '';
+      if (isCurrent) return curCd ? (translate('uiCurrent')+ ' · ') + curCd : (translate('uiInUse'));
+      return curCd ? curCd + (' '+translate('uiUntilReset')) : metrics.subtitle || '';
     }
 
     const weekCd = formatCountdown(row.data.weekResetAt, row.data.weekReset);
     const parts = [];
 
     if (row.curPct != null && row.curPct >= 100) {
-      parts.push('5h满' + (curCd ? ' ' + curCd : ''));
+      parts.push((translate('ui5HLimit')) + (curCd ? ' ' + curCd : ''));
     } else if (curCd) {
-      parts.push('会话 ' + curCd);
+      parts.push((translate('session')+' ') + curCd);
     }
 
     if (row.weekPct != null && row.weekPct >= 100) {
-      parts.push('周满' + (weekCd ? ' ' + weekCd : ''));
+      parts.push((translate('uiWeeklyLimit')) + (weekCd ? ' ' + weekCd : ''));
     } else if (weekCd) {
-      parts.push('周 ' + weekCd);
+      parts.push((translate('weekly')+' ') + weekCd);
     }
 
     const dualText = parts.join(' · ') || metrics.subtitle || '';
-    if (isCurrent) return dualText ? '当前 · ' + dualText : '当前使用中';
+    if (isCurrent) return dualText ? (translate('uiCurrent')+ ' · ') + dualText : (translate('uiInUse'));
     return dualText;
   }
 
@@ -6137,20 +8693,20 @@
     const curCd = formatCountdown(row.data.curResetAt, row.data.curReset) || '—';
     const curExact = Number.isFinite(row.data.curResetAt)
       ? formatShortDateTime(row.data.curResetAt)
-      : row.data.curReset || '暂无时间点';
+      : row.data.curReset || (translate('uiTimeUnknown'));
 
     const weekCd = formatCountdown(row.data.weekResetAt, row.data.weekReset) || '—';
     const weekExact = Number.isFinite(row.data.weekResetAt)
       ? formatShortDateTime(row.data.weekResetAt)
-      : row.data.weekReset || '暂无时间点';
+      : row.data.weekReset || (translate('uiTimeUnknown'));
 
     const syncLabel = row.data.at
       ? formatShortDateTime(row.data.at) + (row.data.source ? ' (' + row.data.source + ')' : '')
-      : '尚未同步';
+      : (translate('uiNotSynced'));
 
     const burnLine =
       formatSlotBurnEstimate(row.slotId, 'session', row.curPct, row.data.curResetAt, nowMs) ||
-      '待累积 ≥2 次对话增量';
+      (translate('uiNeed2Increases'));
 
     const makeDetailLine = (leftText, rightText) => {
       const line = createElement('div', 'gmh-detail-line');
@@ -6165,10 +8721,10 @@
     };
 
     box.append(
-      makeDetailLine('会话重置', curCd + ' · ' + curExact),
-      makeDetailLine('每周重置', weekCd + ' · ' + weekExact),
-      makeDetailLine('上次同步', syncLabel),
-      makeDetailLine('单轮估算', burnLine)
+      makeDetailLine((translate('uiSessionReset')), curCd + ' · ' + curExact),
+      makeDetailLine((translate('uiWeeklyReset')), weekCd + ' · ' + weekExact),
+      makeDetailLine((translate('uiLastSync')), syncLabel),
+      makeDetailLine((translate('uiPerTurn')), burnLine)
     );
     inner.appendChild(box);
     wrap.appendChild(inner);
@@ -6224,7 +8780,7 @@
     );
     if (!visibleRows.length) {
       popoverBodyEl.appendChild(
-        createElement('p', 'gmh-empty-tip', '当前已隐藏全部账号，请点击右上角设置按钮开启显示。')
+        createElement('p', 'gmh-empty-tip', (translate('uiAllAccountsHiddenEnableThem')))
       );
       popoverBodyEl.append(accountDisclosure('all'));return;
     }
@@ -6317,10 +8873,10 @@
       const header = createElement('div', 'gmh-other-head');
       const sortSeg = createElement('div', 'gmh-seg-ctrl gmh-sort-seg');
       sortSeg.setAttribute('role', 'group');
-      sortSeg.setAttribute('aria-label', '账号排序');
+      sortSeg.setAttribute('aria-label', (translate('uiSortAccounts')));
       for (const [modeKey, labelText, tip] of [
-        ['smart', '智能', '优先推荐余量 ≥10% 且最快重置的账号；已用 >90% 的低余量与已满账号沉底'],
-        ['priority', '顺序', '按账号管理中的手动拖动顺序排列'],
+        ['smart', (translate('uiSmart')), (translate('uiEarliestResetFirstWith10'))],
+        ['priority', (translate('uiManual')), (translate('uiUseDragOrderFromAccounts'))],
       ]) {
         const btn = createElement('button', '', labelText);
         btn.type = 'button';
@@ -6371,11 +8927,11 @@
       const slotId = rowEl.dataset.slot;
       const subEl = rowEl.querySelector('.gmh-pool-sub');
       if (!subEl) return;
-      const rankPart = '优先级 #' + (idx + 1);
+      const rankPart = (translate('uiPriority')+ ' #') + (idx + 1);
       const extraPart = rowEl.dataset.subHint ? ' · ' + rowEl.dataset.subHint : '';
       subEl.textContent = rankPart + extraPart;
       if (canonicalSlot(slotId) === canonicalSlot(currentSlot) && !rowEl.dataset.subHint) {
-        subEl.textContent = rankPart + ' · 当前所在账号';
+        subEl.textContent = rankPart + (translate('uiCurrentAccount'));
       }
     });
   }
@@ -6502,7 +9058,7 @@
     popoverBodyEl.replaceChildren();
 
     const tabs = [
-      ['accounts', '账号管理'],
+      ['accounts', (translate('uiAccounts'))],
       ['appearance', translate('tabAppearance')],
       ['glow', translate('tabGlowInput')],
       ['features', translate('tabFeatures')],
@@ -6510,7 +9066,7 @@
     ];
     const tablist = createElement('div', 'gmh-settings-tabs');
     tablist.setAttribute('role', 'tablist');
-    tablist.setAttribute('aria-label', '设置板块');
+    tablist.setAttribute('aria-label', (translate('uiSettingsSections')));
     tabs.forEach(([tabId, tabLabel], idx) => {
       const btn = createElement('button', 'gmh-settings-tab', tabLabel);
       btn.type = 'button';
@@ -6600,7 +9156,7 @@
         const btn = createElement('button', 'gmh-step-btn');
         btn.type = 'button';
         btn.dataset.action = prefKey + (direction < 0 ? '-dec' : '-inc');
-        btn.setAttribute('aria-label', (direction < 0 ? '减少' : '增加') + labelText);
+        btn.setAttribute('aria-label', (direction < 0 ? (translate('uiDecrease')+' ') : (translate('uiIncrease')+' ')) + labelText);
         btn.appendChild(createIconSvg(direction < 0 ? 'minus' : 'plus', 13));
         btn.addEventListener('click', () => {
           const current = normalizer(preferences[prefKey]);
@@ -6627,7 +9183,26 @@
     };
 
     if (activeTab === 'appearance') {
-      const prefGroup = section('样式与显示');
+      const prefGroup = section((translate('uiAppearance')));
+      const localeRow=createElement('label','gmh-pref-row');
+      const picker=createElement('select','gmh-language');
+      picker.dataset.pref='language';
+      picker.setAttribute('aria-label',translate('uiLanguage'));
+      for(const [code,name] of Object.entries({auto:translate('uiAutoPageOrSystem'),...languageNames})){
+        const option=createElement('option','',name);
+        option.value=code;
+        if(code!=='auto') option.lang=code;
+        picker.appendChild(option);
+      }
+      picker.value=preferences.language;
+      picker.addEventListener('change',()=>{
+        preferences.language=normalizeLanguage(picker.value);
+        savePreferences();
+        refreshLanguage();
+        popoverBodyEl.querySelector('.gmh-language')?.focus({preventScroll:true});
+      });
+      localeRow.append(createElement('span','gmh-pref-title',translate('uiLanguage')),picker);
+      prefGroup.appendChild(localeRow);
 
       function sample(key) {
         const preview = createElement('span', 'gmh-sample');
@@ -6689,39 +9264,40 @@
         prefGroup.appendChild(row);
       }
 
-      appearanceRow('界面主题', 'capsuleTheme', 'data-capsule-theme', [
-        ['native', '原生跟随', '跟随 Gemini 明暗主题'],
-        ['proglow', 'Pro 辉光', '跟随页面明暗的毛玻璃'],
+      appearanceRow((translate('uiTheme')), 'capsuleTheme', 'data-capsule-theme', [
+        ['native', (translate('uiNative')), (translate('uiMatchGeminiTheme'))],
+        ['proglow', (translate('uiProGlow')), (translate('uiFrostedGlassInLightAnd'))],
       ]);
-      appearanceRow('头像框样式', 'avatarFrame', 'data-frame', [
-        ['four', '四色框'],
-        ['blue', 'Pro 辉光框'],
+      appearanceRow((translate('uiAvatarFrame')), 'avatarFrame', 'data-frame', [
+        ['four', (translate('uiFourColors'))],
+        ['blue', (translate('uiProGlow'))],
       ]);
-      appearanceRow('列表样式', 'listStyle', 'data-list-style', [
-        ['capsule', '胶囊'],
-        ['ring', '圆环'],
+      appearanceRow((translate('uiListStyle')), 'listStyle', 'data-list-style', [
+        ['capsule', (translate('uiPills'))],
+        ['ring', (translate('uiRings'))],
       ]);
       prefGroup.appendChild(
-        buildPrefToggleRow('showWeeklyReset', '常驻显示周重置时间', '在账号行内同时并列展示会话与每周倒计时')
+        buildPrefToggleRow('showWeeklyReset', (translate('uiAlwaysShowWeeklyReset')), (translate('uiShowBothCountdownsInEach')))
       );
       prefGroup.appendChild(
-        buildPrefToggleRow('hideWeekly', '精简隐藏每周额度', '隐藏底栏每周胶囊与账号面板每周列，后台统计与导出照常记录')
+        buildPrefToggleRow('hideWeekly', (translate('uiHideWeeklyQuota')), (translate('uiHideWeeklyBarAndColumn')))
       );
       prefGroup.appendChild(
-        buildPrefToggleRow('hoverExpandDetails', '悬停展开详细信息', '悬停账号行平滑展开具体重置时间点与单轮估算')
+        buildPrefToggleRow('hoverExpandDetails', (translate('uiDetailsOnHover')), (translate('uiShowResetTimesAndPerturn')))
       );
 
-      const chartGroup = section('图表与布局微调');
+      const chartGroup = section((translate('uiChartAndLayout')));
       chartGroup.classList.add('gmh-chart-tuning');
       const heading = createElement('div', 'gmh-chart-heading');
-      const reset = createElement('button', 'gmh-mini-btn gmh-preview-btn', '恢复默认');
+      const reset = createElement('button', 'gmh-mini-btn gmh-preview-btn', (translate('uiRestoreDefaults')));
       reset.type = 'button';
       reset.dataset.action = 'reset-chart';
-      reset.setAttribute('aria-label', '恢复图表与布局默认值');
+      reset.setAttribute('aria-label', (translate('uiResetChartAndLayout')));
       heading.append(chartGroup.querySelector('h3'), reset);
       chartGroup.append(heading, chartPreview());
       const updates = [];
-      for (const [key,label,min,max,step,,unit] of chartControls) {
+      for (const [key,labelKey,min,max,step,,unit] of chartControls) {
+        const label=translate(labelKey);
         chartGroup.append(makeMetricStepper(key,label,min,max,step,unit,n=>n,syncChartAppearance,updates));
       }
       reset.addEventListener('click', () => {
@@ -6731,15 +9307,15 @@
         for (const update of updates) update();
       });
 
-      const motion = section('进度条动效');
+      const motion = section((translate('uiBarAnimation')));
       const animStyleRow = createElement('div', 'gmh-pref-row');
-      animStyleRow.appendChild(createElement('span', 'gmh-pref-title', '动效样式'));
+      animStyleRow.appendChild(createElement('span', 'gmh-pref-title', (translate('uiAnimationStyle'))));
       const animActions = createElement('div', 'gmh-inline-actions');
       const animSeg = createElement('div', 'gmh-seg-ctrl');
       const currentDeltaStyle = normalizeDeltaStyle(preferences.deltaStyle);
       for (const [deltaKey, shortText, fullTip] of [
-        ['soft', '正常', '灰色变化段停留后柔和收拢'],
-        ['damage', '血条', '淡红变化段停留后柔和收拢'],
+        ['soft', (translate('uiNormal')), (translate('uiGrayTrailPausesThenShrinks'))],
+        ['damage', (translate('uiHealthBar')), (translate('uiRedTrailPausesThenShrinks'))],
       ]) {
         const btn = createElement('button', '', shortText);
         btn.type = 'button';
@@ -6761,13 +9337,13 @@
         animSeg.appendChild(btn);
       }
 
-      const previewTip = isRemainingMode() ? '试播当前动效（剩余扣血）' : '试播当前动效（已用涨额）';
+      const previewTip = isRemainingMode() ? (translate('uiPreviewDecreasingBalance')) : (translate('uiPreviewRisingUsage'));
       const previewBtn = createElement('button', 'gmh-mini-btn gmh-preview-btn');
       previewBtn.type = 'button';
       previewBtn.title = previewTip;
       previewBtn.setAttribute('aria-label', previewTip);
       previewBtn.setAttribute('data-action', 'preview-delta');
-      previewBtn.append(createIconSvg('play', 13), document.createTextNode('试播'));
+      previewBtn.append(createIconSvg('play', 13), document.createTextNode((translate('uiPreview'))));
       previewBtn.addEventListener('click', (event) => {
         event.stopPropagation();
         testDelta(6, 3);
@@ -6776,7 +9352,8 @@
       animStyleRow.appendChild(animActions);
       motion.appendChild(animStyleRow);
 
-      for (const [key, label, min, max, step] of timings) {
+      for (const [key, labelKey, min, max, step] of timings) {
+        const label=translate(labelKey);
         const row = createElement('div', 'gmh-pref-row');
         const controls = createElement('div', 'gmh-stepper');
         const output = createElement('span', 'gmh-step-val');
@@ -6785,7 +9362,7 @@
           const btn = createElement('button', 'gmh-step-btn');
           btn.type = 'button';
           btn.dataset.action = key + (direction < 0 ? '-dec' : '-inc');
-          btn.setAttribute('aria-label', (direction < 0 ? '减少' : '增加') + label);
+          btn.setAttribute('aria-label', (direction < 0 ? (translate('uiDecrease')+' ') : (translate('uiIncrease')+' ')) + label);
           btn.appendChild(createIconSvg(direction < 0 ? 'minus' : 'plus', 13));
           btn.addEventListener('click', () => {
             preferences[key] = clamp(preferences[key] + direction * step, min, max);
@@ -6807,14 +9384,14 @@
         motion.appendChild(row);
       }
     } else if (activeTab === 'glow') {
-      const glowGroup = section('输入框与 Pro 光效');
+      const glowGroup = section((translate('uiInputAndProEffects')));
       if (preferences.capsuleTheme !== 'proglow') {
         glowGroup.appendChild(
-          createElement('p', 'gmh-section-note', '当前为原生跟随主题，切至「Pro 辉光」后立即生效。')
+          createElement('p', 'gmh-section-note', (translate('uiSwitchToProGlowTo')))
         );
       }
       glowGroup.appendChild(
-        buildPrefToggleRow('syncInputPro', '输入框同步 Pro 样式', 'Pro 辉光模式下同步明暗玻璃与底部光效')
+        buildPrefToggleRow('syncInputPro', (translate('uiProInputStyle')), (translate('uiMatchGlassAndLowerGlow')))
       );
 
       const colorRow = createElement('div', 'gmh-pref-row');
@@ -6879,17 +9456,17 @@
         )
       );
 
-      const voiceGroup = section('语音输入光效');
+      const voiceGroup = section((translate('uiVoiceEffects')));
       const voiceRow = createElement('div', 'gmh-pref-row');
       const voiceMeta = createElement('div', 'gmh-pref-meta');
-      voiceMeta.appendChild(createElement('span', 'gmh-pref-title', '录音 Pro 流体光效'));
-      voiceMeta.appendChild(createElement('small', 'gmh-pref-desc', '语音输入时，用冷蓝靛紫光波替换原生波形'));
+      voiceMeta.appendChild(createElement('span', 'gmh-pref-title', (translate('uiProRecordingWaves'))));
+      voiceMeta.appendChild(createElement('small', 'gmh-pref-desc', (translate('uiReplaceTheWaveformWithBlue'))));
       const voiceActions = createElement('div', 'gmh-inline-actions');
       const voicePreviewBtn = createElement('button', 'gmh-mini-btn gmh-preview-btn');
       voicePreviewBtn.type = 'button';
       voicePreviewBtn.setAttribute('data-action', 'preview-voice-glow');
-      voicePreviewBtn.title = '在输入区试播 3.5 秒横向光波';
-      voicePreviewBtn.append(createIconSvg('play', 13), document.createTextNode('试播光效'));
+      voicePreviewBtn.title = (translate('uiPreviewWavesFor35S'));
+      voicePreviewBtn.append(createIconSvg('play', 13), document.createTextNode((translate('uiPreviewGlow'))));
       voicePreviewBtn.addEventListener('click', (event) => {
         event.stopPropagation();
         if(previewVoiceFluidGlow(3500)&&popoverEl&&voiceCanvas){
@@ -6920,7 +9497,7 @@
       voiceRow.append(voiceMeta, voiceActions);
       voiceGroup.appendChild(voiceRow);
     } else if (activeTab === 'features') {
-      const interactGroup = section('显示与交互');
+      const interactGroup = section((translate('uiDisplayAndInteraction')));
       const modeRow = createElement('div', 'gmh-pref-row');
       modeRow.appendChild(createElement('span', 'gmh-pref-title', translate('displayModeTitle')));
       const modeSeg = createElement('div', 'gmh-seg-ctrl');
@@ -6948,7 +9525,7 @@
       modeRow.appendChild(modeSeg);
       interactGroup.appendChild(modeRow);
       interactGroup.appendChild(
-        buildPrefToggleRow('ctrlEnterSend', 'Ctrl+Enter 发送', '开启后普通回车换行，Ctrl+Enter 发送')
+        buildPrefToggleRow('ctrlEnterSend', (translate('uiSendWithCtrlEnter')), (translate('uiEnterAddsALineCtrlEnter')))
       );
       interactGroup.appendChild(
         buildPrefToggleRow(
@@ -6958,16 +9535,16 @@
         )
       );
 
-      const notifyGroup = section('提醒与通知');
+      const notifyGroup = section((translate('uiNotifications')));
       const notifyRow = createElement('div', 'gmh-pref-row');
       const notifyMeta = createElement('div', 'gmh-pref-meta');
-      notifyMeta.appendChild(createElement('span', 'gmh-pref-title', '后台回复完成提醒'));
-      notifyMeta.appendChild(createElement('small', 'gmh-pref-desc', '切到其他标签或软件时推送通知，点击直接跳回'));
+      notifyMeta.appendChild(createElement('span', 'gmh-pref-title', (translate('uiBackgroundReplyAlert'))));
+      notifyMeta.appendChild(createElement('small', 'gmh-pref-desc', (translate('uiWhenAwayClickTheAlert'))));
       const notifyActions = createElement('div', 'gmh-inline-actions');
-      const testNotifyBtn = createElement('button', 'gmh-mini-btn gmh-preview-btn', '测试通知');
+      const testNotifyBtn = createElement('button', 'gmh-mini-btn gmh-preview-btn', (translate('uiTestNotification')));
       testNotifyBtn.type = 'button';
       testNotifyBtn.setAttribute('data-action', 'test-notify');
-      testNotifyBtn.title = '立即测试系统通知通道';
+      testNotifyBtn.title = (translate('uiTestSystemNotificationsNow'));
       const notifyToggleLabel = createElement('label', 'gmh-pool-toggle');
       const notifyCheckbox = createElement('input');
       notifyCheckbox.type = 'checkbox';
@@ -6989,13 +9566,13 @@
       if (lastNotifyDiagnostic) notifyStatus.textContent = lastNotifyDiagnostic;
       testNotifyBtn.addEventListener('click', async () => {
         testNotifyBtn.disabled = true;
-        notifyStatus.textContent = '正在测试通知通道…';
+        notifyStatus.textContent = (translate('uiTestingNotifications'));
         try {
           const slotForName = SLOT_PATTERN.test(currentSlot) ? currentSlot : 'u0';
           const identity = resolveSlotIdentity(slotForName);
           const result = await dispatchSystemNotification({
-            title: 'Gemini 通知通道测试',
-            text: identity.displayName + ' · 点击可跳回当前标签页',
+            title: ('Gemini · '+translate('uiTestNotification')),
+            text: identity.displayName + (' · '+translate('uiClickToReturnToThis')),
             isUserGesture: true,
           });
           lastNotifyDiagnostic = result.message;
@@ -7008,30 +9585,30 @@
       notifyRow.append(notifyMeta, notifyActions, notifyStatus);
       notifyGroup.appendChild(notifyRow);
 
-      const lockGroup = section('模型与思考等级锁定');
+      const lockGroup = section((translate('uiModelAndReasoningLock')));
       renderLockSettings(lockGroup, buildPrefToggleRow);
     } else {
-      const accounts = section('账号管理');
+      const accounts = section((translate('uiAccounts')));
       accounts.appendChild(
-        createElement('p', 'gmh-manage-tip', '直接上下拖动账号卡片即可调整优先级顺序。')
+        createElement('p', 'gmh-manage-tip', (translate('uiDragAccountsToReorderPriority')))
       );
 
       const addRow = createElement('div', 'gmh-add-slot-row');
       const slotInput = createElement('input', 'gmh-slot-input');
       slotInput.type = 'text';
-      slotInput.placeholder = '账号序号（如 4）';
-      slotInput.setAttribute('aria-label', '新增账号序号');
+      slotInput.placeholder = (translate('uiAccountIndexEg4'));
+      slotInput.setAttribute('aria-label', (translate('uiNewAccountIndex')));
 
-      const addBtn = createElement('button', 'gmh-text-btn', '添加');
+      const addBtn = createElement('button', 'gmh-text-btn', (translate('uiAdd')));
       addBtn.type = 'button';
       addBtn.addEventListener('click', () => {
         const normalizedSlot = 'u' + slotInput.value.trim().replace(/^\/?u\/?/i, '');
         if (!SLOT_PATTERN.test(normalizedSlot)) {
-          setPopoverNotice('请输入合法的浏览器账号序号（如 4）。');
+          setPopoverNotice((translate('uiEnterAValidIndexEg')));
           return;
         }
         if (preferences.accountPool.includes(normalizedSlot)) {
-          setPopoverNotice('该账号已在列表中。');
+          setPopoverNotice((translate('uiAccountAlreadyListed')));
           return;
         }
         preferences.accountPool = [...preferences.accountPool, normalizedSlot];
@@ -7053,11 +9630,11 @@
         row.dataset.slot = slotId;
         row.dataset.subHint =
           canonicalSlot(slotId) === canonicalSlot(currentSlot)
-            ? '当前所在账号'
+            ? (translate('uiCurrentAccount'))
             : !identity.hasCustomName
-              ? '路径 /u/' + identity.slotNumber
+              ? (translate('uiPath')+' /u/') + identity.slotNumber
               : '';
-        row.title = '上下拖动调整优先级 · 浏览器路径 /u/' + identity.slotNumber + '/app';
+        row.title = (translate('uiDragAccountsToReorderPriority')+' · '+translate('uiPath')+' /u/') + identity.slotNumber + '/app';
 
         const grip = createElement('span', 'gmh-drag-grip');
         grip.setAttribute('aria-hidden', 'true');
@@ -7075,9 +9652,9 @@
         colorBtn.type = 'button';
         colorBtn.setAttribute('data-action', 'pick-slot-color');
         colorBtn.setAttribute('data-slot', slotId);
-        colorBtn.setAttribute('aria-label', '绑定 ' + identity.displayName + ' 图表颜色');
+        colorBtn.setAttribute('aria-label', (translate('uiChartColor')+' ') + identity.displayName);
         colorBtn.setAttribute('aria-expanded', 'false');
-        colorBtn.title = '自定义图表与历史圆点颜色';
+        colorBtn.title = (translate('uiSetChartAndHistoryMarker'));
         colorBtn.style.setProperty('--slot-color', historySlotColor(slotId));
         colorBtn.addEventListener('click', (event) => {
           event.stopPropagation();
@@ -7088,7 +9665,7 @@
           colorBtn.setAttribute('aria-expanded', 'true');
           const pickerBox = createElement('div', 'gmh-color-picker');
           pickerBox.setAttribute('role', 'group');
-          pickerBox.setAttribute('aria-label', identity.displayName + ' 颜色选择');
+          pickerBox.setAttribute('aria-label', identity.displayName + (' · '+translate('uiChooseColor')));
           const applySlotColor = (hex) => {
             const next = { ...normalizeSlotColors(preferences.slotColors) };
             if (hex) next[slotId === 'default' ? 'u0' : slotId] = hex.toUpperCase();
@@ -7102,7 +9679,8 @@
               sw.setAttribute('aria-pressed', String(!!hex && sw.dataset.hex === hex.toUpperCase()));
             }
           };
-          for (const [hex, label] of SLOT_COLOR_PRESETS) {
+          for (const [hex, labelKey] of SLOT_COLOR_PRESETS) {
+        const label=translate(labelKey);
             const sw = createElement('button', 'gmh-color-swatch');
             sw.type = 'button';
             sw.dataset.hex = hex;
@@ -7113,7 +9691,7 @@
             sw.addEventListener('click', () => applySlotColor(hex));
             pickerBox.appendChild(sw);
           }
-          const resetBtn = createElement('button', 'gmh-text-btn', '恢复默认');
+          const resetBtn = createElement('button', 'gmh-text-btn', (translate('uiRestoreDefaults')));
           resetBtn.type = 'button';
           resetBtn.setAttribute('data-action', 'reset-slot-color');
           resetBtn.addEventListener('click', () => applySlotColor(''));
@@ -7131,14 +9709,14 @@
           preferences['view' + slotId] = checkbox.checked;
           savePreferences();
         });
-        toggleLabel.append(document.createTextNode('查看额度'), checkbox);
+        toggleLabel.append(document.createTextNode((translate('uiViewQuota'))), checkbox);
         row.appendChild(toggleLabel);
 
         if (!DEFAULT_SLOTS.includes(slotId)) {
           const delBtn = createElement('button', 'gmh-mini-btn');
           delBtn.type = 'button';
-          delBtn.title = '移除 ' + identity.displayName;
-          delBtn.setAttribute('aria-label', '移除 ' + identity.displayName);
+          delBtn.title = (translate('uiRemove')+' ') + identity.displayName;
+          delBtn.setAttribute('aria-label', (translate('uiRemove')+' ') + identity.displayName);
           delBtn.appendChild(createIconSvg('close', 14));
           delBtn.addEventListener('click', () => {
             preferences.accountPool = preferences.accountPool.filter((item) => item !== slotId);
@@ -7208,7 +9786,7 @@
     popoverRefreshBtn.classList.add('is-spinning');
     popoverRefreshBtn.setAttribute('aria-busy', 'true');
     let failure='';
-    setPopoverNotice('正在刷新已启用账号…');
+    setPopoverNotice((translate('uiRefreshingAccounts')));
     try {
       const targets = preferences.accountPool.filter(
         (slotId) => preferences['view' + slotId] !== false
@@ -7216,18 +9794,18 @@
       for (const slotId of targets) {
         lastAutoPoolFetchMap.set(slotId, Date.now());
         const ok=canonicalSlot(slotId)===canonicalSlot(currentSlot)?await refreshUsage(true,'manual'):await fetchUsageHtml(slotId);
-        if(ok===false)failure=refreshErrors.get(slotId)||'部分账号未更新';
+        if(ok===false)failure=refreshErrors.get(slotId)||(translate('uiSomeAccountsAreOutOf'));
         if(guardUntil>Date.now())break;
       }
       setPopoverNotice('');
       renderUnifiedPanel();
     } catch (_) {
-      failure='部分账号刷新失败，请稍后再试';
+      failure=(translate('uiSomeUpdatesFailedTryLater'));
     } finally {
       if (popoverRefreshBtn) {
         popoverRefreshBtn.disabled = false;
         if(failure)showRefreshError(popoverRefreshBtn,failure);
-        else triggerRefreshCompleteRipple(popoverRefreshBtn, 16, () => '刷新全部已显示账号');
+        else triggerRefreshCompleteRipple(popoverRefreshBtn, 16, () => (translate('uiRefreshVisibleAccounts')));
       }
     }
   }
@@ -7279,6 +9857,7 @@
     if (hostElement) return;
     hostElement = document.createElement('div');
     hostElement.id = 'gmh-chat-usage';
+    hostElement.lang=detectLang();
     applyHostCapsuleTheme();
 
     shadowRootRef = hostElement.attachShadow
@@ -7313,8 +9892,8 @@
     btnAccounts = createElement('button', 'gmh-icon-btn');
     verifyAccountEntry();
     btnAccounts.type = 'button';
-    btnAccounts.title = '账号与额度 ('+VERSION+')';
-    btnAccounts.setAttribute('aria-label', '账号与额度');
+    btnAccounts.title = (translate('uiAccountsLimits')+' (')+VERSION+')';
+    btnAccounts.setAttribute('aria-label', (translate('uiAccountsLimits')));
     btnAccounts.setAttribute('aria-controls','gmh-panel');
     btnAccounts.setAttribute('aria-expanded', 'false');
     btnAccounts.classList.add('has-slot-bar');
@@ -7341,7 +9920,7 @@
     popoverEl.hidden = true;
 
     const head = createElement('header', 'gmh-popover-head');
-    popoverTitleEl = createElement('strong', 'gmh-popover-title', '账号与额度');
+    popoverTitleEl = createElement('strong', 'gmh-popover-title', (translate('uiAccountsLimits')));
 
     popoverTitleEl.id='gmh-panel-title';
     // 面板顶部按钮全面纯 SVG 图标化（口径双态切换 + 旋转刷新全部 + 管理与设置 + 关闭）
@@ -7360,8 +9939,8 @@
     popoverRefreshBtn = createElement('button', 'gmh-head-icon-btn');
     syncGuardTooltip(popoverRefreshBtn);
     popoverRefreshBtn.type = 'button';
-    popoverRefreshBtn.title = '刷新全部已显示账号';
-    popoverRefreshBtn.setAttribute('aria-label', '刷新全部已显示账号');
+    popoverRefreshBtn.title = (translate('uiRefreshVisibleAccounts'));
+    popoverRefreshBtn.setAttribute('aria-label', (translate('uiRefreshVisibleAccounts')));
     popoverRefreshBtn.setAttribute('data-action', 'refresh-all');
     popoverRefreshBtn.appendChild(createIconSvg('refresh', 16));
     popoverRefreshBtn.addEventListener('click', () => {
@@ -7370,8 +9949,8 @@
 
     popoverManageBtn = createElement('button', 'gmh-head-icon-btn');
     popoverManageBtn.type = 'button';
-    popoverManageBtn.title = '管理与设置';
-    popoverManageBtn.setAttribute('aria-label', '管理与设置');
+    popoverManageBtn.title = (translate('uiSettings'));
+    popoverManageBtn.setAttribute('aria-label', (translate('uiSettings')));
     popoverManageBtn.setAttribute('data-action', 'toggle-manage');
     popoverManageBtn.appendChild(createIconSvg('settings', 16));
     popoverManageBtn.addEventListener('click', () => {
@@ -7384,8 +9963,8 @@
 
     const closeBtn = createElement('button', 'gmh-head-icon-btn');
     closeBtn.type = 'button';
-    closeBtn.title = '关闭';
-    closeBtn.setAttribute('aria-label', '关闭');
+    closeBtn.title = (translate('uiClose'));
+    closeBtn.setAttribute('aria-label', (translate('uiClose')));
     closeBtn.setAttribute('data-action', 'close-popover');
     closeBtn.appendChild(createIconSvg('close', 16));
     closeBtn.addEventListener('click', closePopover);
@@ -7478,8 +10057,8 @@
   }
   function formatLockTargetText(target) {
     const parts = [];
-    if (target?.model) parts.push('模型：' + target.model);
-    if (target?.thinking) parts.push('思考：' + target.thinking);
+    if (target?.model) parts.push((translate('uiModel')+' · ') + target.model);
+    if (target?.thinking) parts.push((translate('uiReasoningLevel')+' · ') + displayTier(target.thinking));
     if (Array.isArray(target?.tools) && target.tools.length) {
       parts.push(...target.tools);
     }
@@ -7808,12 +10387,12 @@
     const names=cleanCatalog(cache?.models);
     select.replaceChildren();
     for(const label of ['',...names]){
-      const option=createElement('option','',label||(names.length?'自定义模型':'暂无列表，可手动填写'));
+      const option=createElement('option','',label||(names.length?(translate('uiCustomModel')):(translate('uiNoListTypeManually'))));
       option.value=label;select.append(option);
     }
     select.value=names.find(n=>lockKey(n)===lockKey(target||''))||'';
     const tiers=cleanCatalog(cache?.levels);
-    select.title=tiers.length?'已检测档位 · '+tiers.join(' / '):'页面模型';
+    select.title=tiers.length?(translate('uiLevelsFound')+ ' · ')+tiers.map(displayTier).join(' / '):(translate('uiPageModels'));
   }
   function storeCatalog(models,levels){
     const old=readGmJson(catalogKey,{});
@@ -7886,9 +10465,9 @@
   }
   async function scanCatalog(){
     const box=currentInputContainer;
-    if(!catalogSafe(box))return '请等待输入或菜单操作结束';
+    if(!catalogSafe(box))return (translate('uiSwitchManuallyOrWait'));
     const trigger=picker(box,'model');
-    if(!lockEnabled(trigger)||trigger.getAttribute('aria-expanded')==='true')return '未找到空闲模型按钮';
+    if(!lockEnabled(trigger)||trigger.getAttribute('aria-expanded')==='true')return (translate('uiModelButtonUnavailable'));
     stopCatalogWatch();
     const before=new Set(getVisibleMenuPanels()),focus=shadowRootRef?.activeElement||document.activeElement;
     const job=catalogBusy={force:true,box,signature:JSON.stringify(preferences.chatTarget),cancel:false,manual:false};
@@ -7921,19 +10500,19 @@
     observer.observe(document.body,{childList:true,subtree:true});
     try{
       lockClick(trigger);mask();await lockWait(180);
-      if(job.cancel||box!==currentInputContainer)return '已停止扫描';
+      if(job.cancel||box!==currentInputContainer)return (translate('uiScanStopped'));
       mask();
-      if(!first)return '未发现模型菜单，仍可手动填写';
+      if(!first)return (translate('uiNoMenuTypeManually'));
       const models=catalogNames(first);
       entry=getOwnMenuItems(first).find(isThinkingSubmenuTrigger);
       const sub=entry?(await openSubmenuPanel(job,first,entry)).panel:null;
-      if(job.cancel||box!==currentInputContainer)return '已停止扫描';
+      if(job.cancel||box!==currentInputContainer)return (translate('uiScanStopped'));
       mask();
       const levels=catalogTiers(owned.has(sub)?sub:null);
-      if(!models.length)return '未识别到可用模型';
+      if(!models.length)return (translate('uiNoAvailableModels'));
       storeCatalog(models,levels);
-      return '检测到 '+models.length+' 个模型'+(levels.length?' · '+levels.join(' / '):'');
-    }catch(_){return '扫描未完成，仍可手动填写'}
+      return (translate('uiModelsFound')+' ')+models.length+(levels.length?' · '+levels.map(displayTier).join(' / '):'');
+    }catch(_){return (translate('uiScanIncompleteTypeManually'))}
     finally{
       try{await dismissOpenedMenus(job,before,trigger)}
       finally{
@@ -7968,12 +10547,12 @@
       .filter(Boolean).join('+');
     return normalizeLockShortcut(combo,'')===combo?combo:'';
   }
-  const lockDescription=()=> '匹配任一预设视为正常，按 '+preferences.lockShortcut+' 切常用 · '+preferences.highShortcut+' 切高思考';
+  const lockDescription=()=> (translate('uiEitherPresetIsValid')+' · ')+preferences.lockShortcut+(' → '+translate('uiMainModel')+' · ')+preferences.highShortcut+(' → '+translate('uiHighReasoning'));
   function buildShortcutRow(labelText, prefKey, otherPrefKey, defaultKey, onCommit){
     const row=createElement('div','gmh-pref-row gmh-shortcut');
     const value=createElement('output','',preferences[prefKey]);
-    const record=createElement('button','gmh-text-btn','点击录制');
-    const reset=createElement('button','gmh-text-btn','恢复默认');
+    const record=createElement('button','gmh-text-btn',(translate('uiRecordShortcut')));
+    const reset=createElement('button','gmh-text-btn',(translate('uiRestoreDefaults')));
     record.type=reset.type='button';
     record.dataset.action='record-shortcut';
     record.dataset.preset=prefKey;
@@ -7981,12 +10560,12 @@
     reset.dataset.preset=prefKey;
     const idle=()=>{
       record.setAttribute('aria-pressed','false');
-      record.textContent='点击录制';
+      record.textContent=(translate('uiRecordShortcut'));
       value.textContent=preferences[prefKey];
     };
     const commit=combo=>{
       if(combo===preferences[otherPrefKey]){
-        value.textContent='与另一预设冲突，请更换';
+        value.textContent=(translate('uiShortcutAlreadyUsedPickAnother'));
         return;
       }
       preferences[prefKey]=combo;
@@ -7999,8 +10578,8 @@
       if(record.getAttribute('aria-pressed')==='true'){idle();return}
       record.focus({preventScroll:true});
       record.setAttribute('aria-pressed','true');
-      record.textContent='取消录制';
-      value.textContent='请按组合键 · Esc 取消';
+      record.textContent=(translate('uiCancelRecording'));
+      value.textContent=(translate('uiPressKeysEscCancels'));
     };
     record.onblur=idle;
     record.onkeydown=event=>{
@@ -8010,7 +10589,7 @@
       if(event.key==='Escape'){idle();return}
       const combo=eventLockShortcut(event);
       if(combo&&!event.repeat)commit(combo);
-      else if(!event.repeat)value.textContent='Alt / Ctrl / Meta + 键，或 Shift + F1–F12';
+      else if(!event.repeat)value.textContent=('Alt / Ctrl / Meta + '+translate('uiKey')+' | Shift + F1–F12');
     };
     reset.onclick=()=>commit(defaultKey);
     row.append(createElement('span','gmh-pref-title',labelText),value,record,reset);
@@ -8018,8 +10597,8 @@
   }
 
   function renderLockSettings(group, toggle) {
-    const row=toggle('lockNewChat','双预设核对与快捷切换',lockDescription());
-    const glowRow=toggle('highGlowEnabled','高思考模型星光外观','关闭后去掉星点，仅保留紫色思考语义；不影响底栏进度条');
+    const row=toggle('lockNewChat',(translate('uiCheckAndSwitchTwoPresets')),lockDescription());
+    const glowRow=toggle('highGlowEnabled',(translate('uiStarsForHighReasoning')),(translate('uiTurningOffKeepsPurpleAnd')));
     const refreshDesc=()=>{
       row.querySelector('.gmh-pref-desc').textContent=lockDescription();
     };
@@ -8034,32 +10613,32 @@
       card.setAttribute('data-preset-card', presetKey);
       card.append(createElement('div', 'gmh-preset-card-title', titleText));
 
-      const shortcutRow = buildShortcutRow('快捷键', shortcutPref, otherShortcutPref, defaultKey, refreshDesc);
+      const shortcutRow = buildShortcutRow((translate('uiShortcut')), shortcutPref, otherShortcutPref, defaultKey, refreshDesc);
 
       const modelRow = createElement('div', 'gmh-pref-row');
       const modelInput = createElement('input', 'gmh-slot-input gmh-lock-model-input');
       modelInput.type = 'text';
-      modelInput.placeholder = presetKey === 'high' ? '可留空只锁 1 个模型' : '如 Neon / Helium';
+      modelInput.placeholder = presetKey === 'high' ? (translate('uiLeaveBlankForOneModel')) : ('Neon / Helium');
       modelInput.setAttribute('data-role', 'lock-model-input');
       modelInput.setAttribute('data-preset', presetKey);
-      modelInput.setAttribute('aria-label', titleText + '模型名称');
+      modelInput.setAttribute('aria-label', titleText + (translate('uiModelName')));
       const choose = createElement('select', 'gmh-model-select');
-      choose.setAttribute('aria-label', titleText + '页面可用模型');
+      choose.setAttribute('aria-label', titleText + (translate('uiPageModels')));
       const scan = createElement('button', 'gmh-model-scan');
-      scan.type = 'button'; scan.title = '重新扫描'; scan.setAttribute('aria-label', scan.title);
+      scan.type = 'button'; scan.title = (translate('uiRescan')); scan.setAttribute('aria-label', scan.title);
       scan.append(createIconSvg('refresh', 16));
-      modelRow.append(createElement('span', 'gmh-pref-title', '模型'), choose, scan, modelInput);
+      modelRow.append(createElement('span', 'gmh-pref-title', (translate('uiModel'))), choose, scan, modelInput);
 
       const thinkRow = createElement('div', 'gmh-pref-row');
       const thinkSeg = createElement('div', 'gmh-seg-ctrl gmh-think-seg');
       thinkSeg.setAttribute('role', 'group');
-      thinkSeg.setAttribute('aria-label', titleText + '思考等级');
+      thinkSeg.setAttribute('aria-label', titleText + (translate('uiReasoningLevel')));
       const thinkButtons = [];
       for (const [tierVal, labelText, tierKey] of [
-        ['', '不锁', 'none'],
-        ['低', '低', 'low'],
-        ['中', '中', 'mid'],
-        ['高', '高', 'high'],
+        ['', (translate('uiUnlocked')), 'none'],
+        ['低', (translate('uiLow')), 'low'],
+        ['中', (translate('uiMedium')), 'mid'],
+        ['高', (translate('uiHigh')), 'high'],
       ]) {
         const btn = createElement('button', '', labelText);
         btn.type = 'button';
@@ -8068,7 +10647,7 @@
         thinkSeg.appendChild(btn);
         thinkButtons.push({ btn, tierVal });
       }
-      thinkRow.append(createElement('span', 'gmh-pref-title', '思考等级'), thinkSeg);
+      thinkRow.append(createElement('span', 'gmh-pref-title', (translate('uiReasoningLevel'))), thinkSeg);
 
       const line = createElement('div', 'gmh-pref-row gmh-lock-actions');
       const summary = createElement('small', 'gmh-pref-desc');
@@ -8076,17 +10655,17 @@
       summary.setAttribute('data-role', 'lock-status');
       summary.setAttribute('data-preset', presetKey);
 
-      const capture = createElement('button', 'gmh-mini-btn gmh-preview-btn', '捕获当前');
+      const capture = createElement('button', 'gmh-mini-btn gmh-preview-btn', (translate('uiUseCurrent')));
       capture.type = 'button';
       capture.setAttribute('data-action', 'lock-capture');
       capture.setAttribute('data-preset', presetKey);
 
-      const testRun = createElement('button', 'gmh-mini-btn gmh-preview-btn', '立即试跑');
+      const testRun = createElement('button', 'gmh-mini-btn gmh-preview-btn', (translate('uiTestNow')));
       testRun.type = 'button';
       testRun.setAttribute('data-action', 'lock-test-run');
       testRun.setAttribute('data-preset', presetKey);
 
-      const clear = createElement('button', 'gmh-mini-btn gmh-preview-btn', '清除');
+      const clear = createElement('button', 'gmh-mini-btn gmh-preview-btn', (translate('uiClear')));
       clear.type = 'button';
       clear.setAttribute('data-action', 'lock-clear');
       clear.setAttribute('data-preset', presetKey);
@@ -8094,7 +10673,7 @@
       function draw(customStatus) {
         const target = getTarget();
         fillCatalog(choose, target.model);
-        if (modelInput.value !== (target.model || '') && !customStatus?.includes('禁止锁定')) {
+        if (modelInput.value !== (target.model || '') && !customStatus?.includes((translate('uiCannotLock')))) {
           modelInput.value = target.model || '';
         }
         for (const { btn, tierVal } of thinkButtons) {
@@ -8103,7 +10682,7 @@
           btn.setAttribute('aria-pressed', String(active));
         }
         const desc = formatLockTargetText(target);
-        summary.textContent = customStatus || (desc ? '已设 · ' + desc : '尚未设置');
+        summary.textContent = customStatus || (desc ? (translate('uiSet')+ ' · ') + desc : (translate('uiNotSet')));
         clear.disabled = !hasLockTarget(target);
         testRun.disabled = !hasLockTarget(target);
       }
@@ -8112,7 +10691,7 @@
         const raw = modelInput.value;
         if (isDisallowedAutoModel(raw)) {
           modelInput.value = getTarget().model || '';
-          draw('禁止锁定「自动 / Auto」，请选择具体模型');
+          draw((translate('uiChooseASpecificModelAuto')));
           return;
         }
         const cur = getTarget();
@@ -8126,7 +10705,7 @@
         modelInput.value = choose.value; commitModelInput();
       };
       scan.onclick = async () => {
-        scan.disabled = true; summary.textContent = '正在读取模型菜单…';
+        scan.disabled = true; summary.textContent = (translate('uiReadingModelMenu'));
         try {
           const msg = await scanCatalog();
           for (const fn of drawAllCards) fn();
@@ -8150,9 +10729,9 @@
       capture.addEventListener('click', () => {
         const btn = picker(currentInputContainer, 'model');
         const state = readCollapsedModelState(btn);
-        if (!state.model) { draw('未识别到当前页面模型按钮'); return; }
+        if (!state.model) { draw((translate('uiModelButtonMissing'))); return; }
         if (isDisallowedAutoModel(state.model)) {
-          draw('禁止锁定「自动 / Auto」，请先切到具体模型');
+          draw((translate('uiChooseASpecificModelAuto')));
           return;
         }
         const cur = getTarget();
@@ -8162,15 +10741,15 @@
           : [];
         setTarget({ model: state.model, thinking: nextThinking, tools: capturedTools });
         savePreferences();
-        draw('已捕获 · ' + formatLockTargetText(getTarget()));
+        draw((translate('uiCaptured')+ ' · ') + formatLockTargetText(getTarget()));
         syncChatLock();
       });
       testRun.addEventListener('click', async () => {
-        if (!hasLockTarget(getTarget())) { draw('请先设置模型再试跑'); return; }
-        testRun.disabled = true; summary.textContent = '正在试跑对齐…';
+        if (!hasLockTarget(getTarget())) { draw((translate('uiSetAModelFirst'))); return; }
+        testRun.disabled = true; summary.textContent = (translate('uiTestingSwitch'));
         try {
           const res = await runChatLockAlignment({ force: true, preset: presetKey });
-          draw(res.ok ? '试跑成功 · ' + (res.detail || formatLockTargetText(getTarget())) : '试跑未完成：' + (res.reason || '未知原因'));
+          draw(res.ok ? (translate('uiTestPassed')+ ' · ') + (res.detail || formatLockTargetText(getTarget())) : (translate('uiTestIncomplete')+ ' · ') + (res.reason || (translate('uiUnknownCause'))));
         } finally {
           testRun.disabled = !hasLockTarget(getTarget());
         }
@@ -8179,7 +10758,7 @@
         setTarget(null);
         lastModelError = '';
         savePreferences();
-        draw('已清除');
+        draw((translate('uiCleared')));
         syncChatLock();
       });
 
@@ -8190,8 +10769,8 @@
       return card;
     }
 
-    const normalCard = buildPresetCard('normal', 'is-normal', '预设 1 · 常用模型', 'lockShortcut', 'highShortcut', DEFAULT_PREFERENCES.lockShortcut);
-    const highCard = buildPresetCard('high', 'is-high', '预设 2 · 高思考 / 备选模型', 'highShortcut', 'lockShortcut', DEFAULT_PREFERENCES.highShortcut);
+    const normalCard = buildPresetCard('normal', 'is-normal', (translate('uiPreset')+' 1 · '+translate('uiMainModel')), 'lockShortcut', 'highShortcut', DEFAULT_PREFERENCES.lockShortcut);
+    const highCard = buildPresetCard('high', 'is-high', (translate('uiPreset')+' 2 · '+translate('uiHighReasoning')), 'highShortcut', 'lockShortcut', DEFAULT_PREFERENCES.highShortcut);
     group.append(row, normalCard, highCard, glowRow);
   }
 
@@ -8358,8 +10937,8 @@
   }
   async function alignModelAndThinking(job, targetModel, targetThinking, verifyOnly = false) {
     const trigger = picker(job.box, 'model');
-    if (!trigger) return { ok: false, reason: '未找到模型切换按钮' };
-    if (!lockEnabled(trigger)) return { ok: false, reason: '模型切换按钮当前不可用' };
+    if (!trigger) return { ok: false, reason: (translate('uiModelButtonMissing')) };
+    if (!lockEnabled(trigger)) return { ok: false, reason: (translate('uiModelButtonUnavailable')) };
 
     const collapsed = readCollapsedModelState(trigger);
     const modelAlreadyOk =
@@ -8372,7 +10951,7 @@
     if (modelAlreadyOk && thinkingAlreadyOk && (!job.force || verifyOnly)) {
       return {
         ok: true,
-        detail: [targetModel, targetThinking ? '思考：' + targetThinking : '']
+        detail: [targetModel, targetThinking ? (translate('uiReasoningLevel')+' · ') + displayTier(targetThinking) : '']
           .filter(Boolean)
           .join(' + '),
       };
@@ -8407,8 +10986,8 @@
 
     try {
       let level1 = await openLevel1();
-      if (!lockAlive(job)) return { ok: false, reason: '对齐被取消或用户已接管' };
-      if (!level1) return { ok: false, reason: '点击模型切换按钮后未弹出菜单' };
+      if (!lockAlive(job)) return { ok: false, reason: (translate('uiCancelledOrUserTookOver')) };
+      if (!level1) return { ok: false, reason: (translate('uiModelMenuDidNotOpen')) };
 
       if (targetModel) {
         const modelCandidates = getOwnMenuItems(level1).filter(
@@ -8419,35 +10998,35 @@
             matchesModelItem(n, targetModel)
         );
         if (!modelCandidates.length) {
-          return { ok: false, reason: '一级菜单未找到模型「' + targetModel + '」' };
+          return { ok: false, reason: (translate('uiModelMissing')+ ' «') + targetModel + '»' };
         }
         const modelItem = modelCandidates[0];
         const isCurrentModel =
           isMenuItemSelected(modelItem) ||
           (collapsed.model && lockKey(collapsed.model) === lockKey(targetModel));
         if (!isCurrentModel) {
-          if (verifyOnly) return {ok:false, reason:'模型尚未生效'};
+          if (verifyOnly) return {ok:false, reason:(translate('uiModelNotAppliedYet'))};
           lockClick(modelItem);
           const stable = await stableLockNode(job, () => {
             const button = picker(job.box, 'model');
             return button && (lockKey(readCollapsedModelState(button).model) === lockKey(targetModel) ||
               matchesLock(button, targetModel)) ? button : null;
           });
-          if (!stable) return {ok:false, reason:'模型切换尚未稳定'};
+          if (!stable) return {ok:false, reason:(translate('uiModelSwitchPending'))};
         }
       }
 
       if (targetThinking) {
-        if (!lockAlive(job)) return { ok: false, reason: '对齐被取消或用户已接管' };
+        if (!lockAlive(job)) return { ok: false, reason: (translate('uiCancelledOrUserTookOver')) };
         if (!lockVisible(level1)) {
           level1 = await openLevel1();
-          if (!lockAlive(job)) return { ok: false, reason: '对齐被取消或用户已接管' };
-          if (!level1) return { ok: false, reason: '切换模型后重开一级菜单失败' };
+          if (!lockAlive(job)) return { ok: false, reason: (translate('uiCancelledOrUserTookOver')) };
+          if (!level1) return { ok: false, reason: (translate('uiCannotReopenModelMenu')) };
         }
         let subEntry = await stableLockNode(job, () =>
           getOwnMenuItems(level1).find(isThinkingSubmenuTrigger));
         if (!subEntry) {
-          return { ok: false, reason: '菜单中未找到「思考等级」子菜单入口' };
+          return { ok: false, reason: (translate('uiReasoningMenuMissing')) };
         }
         let subResult = await openSubmenuPanel(job, level1, subEntry);
         if (!subResult.panel && subResult.level1Closed && lockAlive(job)) {
@@ -8465,24 +11044,24 @@
             }
           }
         }
-        if (!lockAlive(job)) return { ok: false, reason: '对齐被取消或用户已接管' };
+        if (!lockAlive(job)) return { ok: false, reason: (translate('uiCancelledOrUserTookOver')) };
         const level2 = subResult.panel;
-        if (!level2) return { ok: false, reason: '未能展开「思考等级」二级菜单' };
+        if (!level2) return { ok: false, reason: (translate('uiCannotOpenReasoningSubmenu')) };
 
         const tierItem = await stableLockNode(job, () =>
           getOwnMenuItems(level2).find(n => matchesThinkingOption(n, targetThinking)));
         if (!tierItem) {
-          return { ok: false, reason: '二级菜单未找到思考等级「' + targetThinking + '」' };
+          return { ok: false, reason: (translate('uiLevelMissing')+ ' «') + displayTier(targetThinking) + '»' };
         }
         if (!isMenuItemSelected(tierItem)) {
-          if (verifyOnly) return {ok:false,reason:'思考等级尚未生效'};
+          if (verifyOnly) return {ok:false,reason:(translate('uiLevelNotAppliedYet'))};
           lockClick(tierItem);
           await lockWait(260);
-          if (!lockAlive(job)) return {ok:false,reason:'对齐已停止'};
+          if (!lockAlive(job)) return {ok:false,reason:(translate('uiSwitchStopped'))};
           // 折叠按钮省略默认档位时，重新展开只读核对勾选，禁止再次点选。
           if (!lockVisible(level2) || !isMenuItemSelected(tierItem)) {
             await dismissOpenedMenus(job, initialPanels, picker(job.box,'model') || trigger);
-            if (!lockAlive(job)) return {ok:false,reason:'对齐已停止'};
+            if (!lockAlive(job)) return {ok:false,reason:(translate('uiSwitchStopped'))};
             return await alignModelAndThinking(job,targetModel,targetThinking,true);
           }
         }
@@ -8490,7 +11069,7 @@
 
       return {
         ok: true,
-        detail: [targetModel, targetThinking ? '思考：' + targetThinking : '']
+        detail: [targetModel, targetThinking ? (translate('uiReasoningLevel')+' · ') + displayTier(targetThinking) : '']
           .filter(Boolean)
           .join(' + '),
       };
@@ -8503,7 +11082,7 @@
     const box = job.box;
     for (let attempt = 0; attempt < 2; attempt++) {
       if (attempt) await lockWait(220);
-      if (!lockAlive(job)) return { ok: false, reason: '已取消或用户已接管' };
+      if (!lockAlive(job)) return { ok: false, reason: (translate('uiCancelledOrUserTookOver')) };
       if (selectedTools(box).some((el) => matchesLock(el, name))) return { ok: true };
       const trigger = picker(box, 'tool');
       if (!lockEnabled(trigger)) continue;
@@ -8518,7 +11097,7 @@
           added.find((p) => controlled && (p === controlled || p.contains(controlled))) ||
           added[added.length - 1] ||
           null;
-        if (!lockAlive(job)) return { ok: false, reason: '已取消或用户已接管' };
+        if (!lockAlive(job)) return { ok: false, reason: (translate('uiCancelledOrUserTookOver')) };
         if (!panel) continue;
         const items = getOwnMenuItems(panel).filter(
           (n) =>
@@ -8537,7 +11116,7 @@
         await dismissOpenedMenus(job, initialPanels, trigger);
       }
     }
-    return { ok: false, reason: '未找到或未能启用工具「' + name + '」' };
+    return { ok: false, reason: (translate('uiToolUnavailable')+ ' «') + name + '»' };
   }
 
   let lastModelError='',markedPicker=null,accountIssue='';
@@ -8547,28 +11126,28 @@
       if(!saved)return;
       sessionStorage.removeItem(k);
       const target=JSON.parse(saved);
-      accountIssue=Date.now()-target.at<60000&&canonicalSlot(target.slot)!==canonicalSlot(currentSlot)?'账号未切到目标槽位，请核对当前账号':'';
+      accountIssue=Date.now()-target.at<60000&&canonicalSlot(target.slot)!==canonicalSlot(currentSlot)?(translate('uiWrongAccountCheckTheCurrent')):'';
     }catch{}
   }
   async function runChatLockAlignment(options={}){
     const route=location.pathname;
     const result=await alignOnDemand(options);
     if(route===location.pathname){
-      lastModelError=result.ok?'':result.reason||'切换未完成';
+      lastModelError=result.ok?'':result.reason||(translate('uiSwitchIncomplete'));
       syncChatLock();
     }
     return result;
   }
   async function alignOnDemand({ force = false, preset = 'normal' } = {}) {
-    if(catalogBusy)return {ok:false,reason:'模型扫描中，请稍后试跑'};
+    if(catalogBusy)return {ok:false,reason:(translate('uiScanningTestLater'))};
     resetLockRoute();
     const box = currentInputContainer;
     const targetKey = preset === 'high' ? 'highTarget' : 'chatTarget';
     const target = preferences[targetKey];
-    if (!hasLockTarget(target)) return { ok: false, reason: '尚未设置' + (preset === 'high' ? '高思考模型' : '常用模型') + '预设' };
-    if (!box?.isConnected) return { ok: false, reason: '当前页面未找到对话输入区' };
+    if (!hasLockTarget(target)) return { ok: false, reason: (translate('uiNotSet')+ ' · ') + (preset === 'high' ? (translate('uiHighReasoning')) : (translate('uiMainModel'))) + (' · '+translate('uiPreset')) };
+    if (!box?.isConnected) return { ok: false, reason: (translate('uiChatInputMissing')) };
 
-    if (!force || lockJob) return {ok:false,reason:'请手动切换或等待当前操作完成'};
+    if (!force || lockJob) return {ok:false,reason:(translate('uiSwitchManuallyOrWait'))};
 
     const job = (lockJob = {
       box,
@@ -8580,7 +11159,7 @@
       manual: false,
     });
     try {
-      if (!lockAlive(job)) return { ok: false, reason: '当前对话不可用或用户已接管' };
+      if (!lockAlive(job)) return { ok: false, reason: (translate('uiChatUnavailableOrUserTook')) };
 
 
       const doneParts = [];
@@ -8591,14 +11170,14 @@
         if (modelRes.detail) doneParts.push(modelRes.detail);
       }
       for (const tool of target.tools || []) {
-        if (!lockAlive(job)) return {ok:false,reason:"已停止对齐"};
+        if (!lockAlive(job)) return {ok:false,reason:(translate('uiSwitchStopped'))};
         const toolRes = await alignToolChoice(job, tool);
         if (!toolRes.ok) return toolRes;
         doneParts.push(tool);
       }
       return { ok: true, detail: doneParts.join(' · ') };
     } catch (_) {
-      return { ok: false, reason: '页面结构变动导致对齐中断' };
+      return { ok: false, reason: (translate('uiPageChangedSwitchInterrupted')) };
     } finally {
       if (lockJob === job) lockJob = null;
       syncChatLock();
@@ -8682,9 +11261,9 @@
     btnAccounts.toggleAttribute('data-switch-error',!!(accountIssue||lastModelError));
     btnAccounts.toggleAttribute('data-model-mismatch',mismatch);
     const issue=accountIssue||lastModelError;
-    const hint=(issue?' · '+issue:mismatch?' · 当前模型不在预设内':'')+(mismatch||lastModelError?' · 按 '+preferences.lockShortcut+' / '+preferences.highShortcut+' 切换':'');
-    btnAccounts.title='账号与额度 ('+VERSION+')'+hint;
-    btnAccounts.setAttribute('aria-label','账号与额度'+hint);
+    const hint=(issue?' · '+issue:mismatch?(' · '+translate('uiModelOutsidePresets')):'')+(mismatch||lastModelError?(' · '+translate('uiSwitchWith')+ ' · ')+preferences.lockShortcut+' / '+preferences.highShortcut+(''):'');
+    btnAccounts.title=(translate('uiAccountsLimits')+' (')+VERSION+')'+hint;
+    btnAccounts.setAttribute('aria-label',(translate('uiAccountsLimits'))+hint);
   }
 
   function syncSendShortcut(){
@@ -8964,7 +11543,7 @@
           onclick: focusCurrentTab,
         });
         if (handle === false) {
-          gmError = 'GM_notification 返回失败';
+          gmError = (translate('uiExtensionAlertFailed'));
         } else if (handle && typeof handle.then === 'function') {
           await handle;
         }
@@ -8972,21 +11551,21 @@
           return {
             ok: true,
             channel: 'gm',
-            message: '已通过扩展通道（GM_notification）发出通知',
+            message: (translate('uiSentViaExtension')),
           };
         }
       } catch (err) {
-        gmError = 'GM_notification 异常：' + String((err && err.message) || err || '未知错误');
+        gmError = (translate('uiExtensionAlertFailed')) + String((err && err.message) || err || (translate('uiUnknownError')));
       }
     } else {
-      gmError = 'GM_notification 不可用';
+      gmError = (translate('uiExtensionAlertsUnavailable'));
     }
 
     if (typeof Notification !== 'function') {
       return {
         ok: false,
         channel: 'none',
-        message: '通知失败：' + gmError + '，且浏览器不支持原生 Notification',
+        message: (translate('uiNotificationFailed')+ ' · ') + gmError + (' · '+translate('uiBrowserNotificationsUnsupported')),
       };
     }
 
@@ -9015,17 +11594,17 @@
         return {
           ok: true,
           channel: 'web',
-          message: '已降级通过浏览器原生 Notification 发出通知（' + gmError + '）',
+          message: (translate('uiSentViaBrowser')+' (') + gmError + ')',
         };
       } catch (err) {
         return {
           ok: false,
           channel: 'none',
           message:
-            '通知失败：' +
+            (translate('uiNotificationFailed')+ ' · ') +
             gmError +
-            '，且原生 Notification 异常：' +
-            String((err && err.message) || err || '未知错误'),
+            (' · '+translate('uiBrowserError')+ ' · ') +
+            String((err && err.message) || err || (translate('uiUnknownError'))),
         };
       }
     }
@@ -9034,14 +11613,14 @@
       return {
         ok: false,
         channel: 'none',
-        message: '通知失败：' + gmError + '，且站点通知权限已被浏览器拒绝',
+        message: (translate('uiNotificationFailed')+ ' · ') + gmError + (' · '+translate('uiBlockedByBrowser')),
       };
     }
 
     return {
       ok: false,
       channel: 'none',
-      message: '通知未发出：' + gmError + '，且通知权限尚未授权（可点击「测试通知」授权）',
+      message: (translate('uiNotificationFailed')+ ' · ') + gmError + (' · '+translate('uiClickTestNotificationToGrant')),
     };
   }
 
@@ -9059,8 +11638,8 @@
     const slotForName = SLOT_PATTERN.test(currentSlot) ? currentSlot : 'u0';
     const identity = resolveSlotIdentity(slotForName);
     void dispatchSystemNotification({
-      title: 'Gemini 回复已完成',
-      text: identity.displayName + ' · 点击返回查看',
+      title: (translate('uiGeminiReplyReady')),
+      text: identity.displayName + (' · '+translate('uiClickToView')),
       isUserGesture: false,
     });
   }
@@ -9838,7 +12417,7 @@
   function previewVoiceFluidGlow(durationMs=3500){
     const box=voiceBoxReady();
     if(!box||!editorStrip(box)||voiceNative){
-      setPopoverNotice(voiceNative?'正在录音，结束后再试播':'未找到可见的文字输入区');return false;
+      setPopoverNotice(voiceNative?(translate('uiFinishRecordingBeforePreviewing')):(translate('uiChatInputMissing')));return false;
     }
     setPopoverNotice('');
     clearTimeout(voiceGlowPreviewTimer);
@@ -9846,7 +12425,7 @@
     if(!voiceNative){water=null;voicePoints=[];voiceLastTime=0}
     voiceGlowPreviewActive=true;
     syncVoiceRecordingGlow(box);
-    if(!voiceCanvas||voiceGlowFadeTimer!==null){voiceGlowPreviewActive=false;setPopoverNotice('未找到可见的语音波形或文字编辑区');return false}
+    if(!voiceCanvas||voiceGlowFadeTimer!==null){voiceGlowPreviewActive=false;setPopoverNotice((translate('uiNoVisibleWaveformOrEditor')));return false}
     voiceGlowPreviewTimer=setTimeout(()=>{
       voiceGlowPreviewTimer=null;voiceGlowPreviewActive=false;
       syncVoiceRecordingGlow(voiceBoxReady());
@@ -10328,7 +12907,32 @@
   }
 
   /** 页面离开时统一断开观察器、清理定时器并注销 GM 监听，防止内存泄漏 */
+  let languageObserver;
+  function refreshLanguage(){
+    usageState.lang=detectLang();
+    if(!hostElement)return;
+    hostElement.lang=usageState.lang;
+    for(const [btn,key] of [[popoverRefreshBtn,'uiRefreshVisibleAccounts'],[shadowRootRef.querySelector('[data-action="close-popover"]'),'uiClose']]){
+      if(!btn || btn.hasAttribute('data-refresh-error'))continue;
+      btn.title=translate(key);
+      btn.setAttribute('aria-label',btn.title);
+    }
+    renderBar(false);
+    syncChatLock();
+    syncPopoverHeaderState();
+    if(isPopoverOpen){
+      renderUnifiedPanel(true);
+      positionPopover();
+    }
+  }
+  function followLanguage(){
+    if(preferences.language==='auto' && hostElement?.lang!==detectLang())refreshLanguage();
+  }
+
   function cleanupLifecycle() {
+    languageObserver?.disconnect();
+    window.removeEventListener('languagechange',followLanguage);
+    window.removeEventListener('popstate',followLanguage);
     stopCatalog();
     for(const type of ['pointerdown','click'])document.removeEventListener(type,voiceMicClick,true);
     for(const type of ['pointerdown','keydown','beforeinput'])document.removeEventListener(type,catalogInteraction,true);
@@ -10414,6 +13018,10 @@
       for(const type of ['pointerdown','click'])document.addEventListener(type,voiceMicClick,true);
       for(const type of ['pointerdown','keydown','beforeinput'])document.addEventListener(type,catalogInteraction,true);
       for(const type of ['pointerdown','keydown','click','input'])document.addEventListener(type,takeOverLock,true);
+      languageObserver=new MutationObserver(followLanguage);
+      languageObserver.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+      window.addEventListener('languagechange',followLanguage);
+      window.addEventListener('popstate',followLanguage);
       syncSendShortcut();
       injectPageStyle();
 
@@ -10425,6 +13033,7 @@
       // 注册跨标签偏好与槽位监听
       registerGmListener(PREFERENCES_KEY, (_key, _oldVal, _newVal, remote) => {
         if (!remote) return;
+        const oldLanguage=preferences.language;
         const oldMode=preferences.displayMode;
         preferences = loadPreferences();
         syncSendShortcut();
@@ -10434,6 +13043,7 @@
         if(oldMode!==preferences.displayMode) syncDisplayMode();
         applyHostCapsuleTheme();
         syncAccountPoolWatchers();
+        if(oldLanguage!==preferences.language){refreshLanguage();return;}
         renderBar(false);
         if (isPopoverOpen && isManageMode) {
           const activeEl = shadowRootRef?.activeElement;
